@@ -1,0 +1,29 @@
+﻿<Application x:Class="DevDock.App.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             ShutdownMode="OnExplicitShutdown">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="Themes/Theme.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+
+            <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+
+            <!-- 視窗圖示：藍底白字 D，和系統匣圖示一致 -->
+            <DrawingImage x:Key="AppIcon">
+                <DrawingImage.Drawing>
+                    <DrawingGroup>
+                        <GeometryDrawing Brush="#3B82F6">
+                            <GeometryDrawing.Geometry>
+                                <RectangleGeometry Rect="0,0,32,32" RadiusX="7" RadiusY="7" />
+                            </GeometryDrawing.Geometry>
+                        </GeometryDrawing>
+                        <GeometryDrawing Brush="White"
+                                         Geometry="M9,7 L16,7 C22,7 25,11 25,16 C25,21 22,25 16,25 L9,25 Z M13,11 L13,21 L16,21 C19.5,21 21,19 21,16 C21,13 19.5,11 16,11 Z" />
+                    </DrawingGroup>
+                </DrawingImage.Drawing>
+            </DrawingImage>
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>

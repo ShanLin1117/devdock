@@ -1,0 +1,118 @@
+# DevDock 設定檔範例
+#
+# 存檔後 DevDock 會自動重新載入，不必重新啟動。
+# 路徑可以使用環境變數，例如 %USERPROFILE%、%LOCALAPPDATA%。
+# 請勿在這裡放密碼、token 等機密；腳本需要的話請讓腳本自己讀環境變數。
+
+settings:
+  startWithWindows: false   # 登入 Windows 時自動啟動 DevDock
+  browser: default          # url 項目預設的瀏覽器：default（系統預設）或 edge
+  # edgeProfile: Default    # 使用 Edge 時的預設 profile 資料夾名稱
+  # url 項目除了 http/https 之外允許的協定；file:、UNC 路徑與已知危險協定一律不允許
+  allowedUrlSchemes: [obsidian]
+
+# 外部工具路徑；沒填就自動偵測
+tools: {}
+  # vscode: '%LOCALAPPDATA%\Programs\Microsoft VS Code\Code.exe'
+  # dockerDesktop: 'C:\Program Files\Docker\Docker\Docker Desktop.exe'
+
+# JDK 會自動偵測；需要補充或覆寫時在這裡指定
+jdks: {}
+  # "17": 'C:\Program Files\Microsoft\jdk-17.0.21.102-hotspot'
+
+# Port 工具的快速按鈕
+commonPorts: [8080, 8081, 3000, 5432, 1433, 6379]
+
+services:
+  downloadOrganizer:
+    enabled: false
+    watchPath: '%USERPROFILE%\Downloads'
+    targetPath: '%USERPROFILE%\Downloads\Organized'
+    groupByType: false        # true：放到 yyyy-MM-dd\<類型>\ 底下
+    typeMap:                  # 選填：把相近的副檔名歸成同一類；沒列到的直接用副檔名當資料夾名稱
+      images: [png, jpg, jpeg, gif, webp, svg]
+      archives: [zip, 7z, rar, tar, gz]
+    exclude: [tmp, crdownload, part, download]
+    namingStyle: counter      # 重複檔名：counter、timestamp 或 both
+    organizeOnStartup: false  # 啟動時是否整理資料夾中原本就有的檔案
+    notify: true              # 整理後是否顯示通知
+
+categories:
+  - name: 開發工具
+    items:
+      - name: VS Code
+        type: app
+        path: '%LOCALAPPDATA%\Programs\Microsoft VS Code\Code.exe'
+        priority: 1
+      - name: Docker Desktop
+        type: app
+        path: 'C:\Program Files\Docker\Docker\Docker Desktop.exe'
+        priority: 1
+      - name: 記事本
+        type: app
+        path: 'C:\Windows\System32\notepad.exe'
+        priority: 9
+      # Store 版 app 可以用 shell:AppsFolder\<AppID>，AppID 可用 PowerShell 的 Get-StartApps 查詢
+      # - name: Windows Terminal
+      #   type: app
+      #   path: 'shell:AppsFolder\Microsoft.WindowsTerminal_8wekyb3d8bbwe!App'
+
+  - name: 專案
+    items:
+      - name: 使用者資料夾
+        type: folder
+        path: '%USERPROFILE%'
+      # - name: 我的 API（VS Code）
+      #   type: vscode
+      #   path: 'D:\projects\my-api'
+      # - name: 我的 .NET 方案
+      #   type: vs
+      #   path: 'D:\projects\MySolution\MySolution.sln'
+
+  - name: Spring Boot
+    items: []
+      # - name: my-api（local）
+      #   type: springboot
+      #   path: 'D:\projects\my-api'    # 會自動判斷 mvnw.cmd／gradlew.bat／mvn
+      #   jdk: "17"
+      #   profiles: [local, dev]
+      #   defaultProfile: local
+      #   port: 8080                    # 啟動前檢查 port 是否被佔用
+
+  - name: Docker
+    items: []
+      # - name: 本機 DB 與 Redis
+      #   type: compose
+      #   path: 'D:\projects\my-api\docker'   # compose 檔所在資料夾，或直接指定 file
+
+  - name: 腳本
+    items: []
+      # - name: 帶參數的腳本
+      #   type: script
+      #   path: 'D:\scripts\Deploy.ps1'
+      #   shell: pwsh          # pwsh（預設）、powershell 或 cmd；.bat/.cmd 會自動用 cmd
+      #   terminal: true       # true：在 Windows Terminal 分頁執行；false：背景執行並通知結果
+      #   params:
+      #     - { name: Tag, label: 版本 Tag, type: text, required: true }
+      #     - { name: Env, type: select, options: [dev, uat, prod], default: dev }
+      #     - { name: DryRun, type: switch, default: "true" }
+
+  - name: 終端機
+    items:
+      - name: Terminal
+        type: terminal
+      # - name: Terminal (JDK 17)
+      #   type: terminal
+      #   jdk: "17"
+      #   workingDir: 'D:\projects'
+
+  - name: 網站
+    items:
+      - name: GitHub
+        type: url
+        url: https://github.com
+      # - name: Swagger UI
+      #   type: url
+      #   url: http://localhost:8080/swagger-ui/index.html
+      #   browser: edge
+      #   profile: Default
