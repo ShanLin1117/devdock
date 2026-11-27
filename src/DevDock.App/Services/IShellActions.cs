@@ -29,4 +29,9 @@ public interface IShellActions
 
     /// <summary>確認後從設定檔移除項目。</summary>
     void RemoveItem(string category, ItemConfig item);
+
+    /// <summary>用瀏覽器開啟項目類型說明；type 有值時捲到該類型。</summary>
+    void OpenHelp(string? type);
+
+    void ShowAbout();
 }

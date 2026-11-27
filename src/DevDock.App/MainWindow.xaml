@@ -243,6 +243,13 @@
                                        Visibility="{Binding IsSidebarCollapsed, Converter={StaticResource InverseBoolToVisibility}}" />
                         </StackPanel>
                     </Button>
+                    <Button Style="{StaticResource SidebarActionButton}" Command="{Binding ShowAboutCommand}" ToolTip="版本與更新紀錄">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE946;" Style="{StaticResource Glyph}" Width="22" HorizontalAlignment="Left" />
+                            <TextBlock Text="關於" Margin="8,0,0,0"
+                                       Visibility="{Binding IsSidebarCollapsed, Converter={StaticResource InverseBoolToVisibility}}" />
+                        </StackPanel>
+                    </Button>
                 </StackPanel>
 
                 <!-- 環境狀態 -->
@@ -601,7 +608,12 @@
             <!-- 狀態列 -->
             <Border Grid.Row="2" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Padding="24,6">
                 <DockPanel>
-                    <TextBlock DockPanel.Dock="Right" Text="{Binding AppVersion}" Foreground="{StaticResource TextMutedBrush}" FontSize="12" />
+                    <TextBlock DockPanel.Dock="Right" Text="{Binding AppVersion}" Foreground="{StaticResource TextMutedBrush}" FontSize="12"
+                               Cursor="Hand" ToolTip="版本與更新紀錄">
+                        <TextBlock.InputBindings>
+                            <MouseBinding MouseAction="LeftClick" Command="{Binding ShowAboutCommand}" />
+                        </TextBlock.InputBindings>
+                    </TextBlock>
                     <StackPanel Orientation="Horizontal">
                         <TextBlock FontFamily="{StaticResource IconFont}" FontSize="12" VerticalAlignment="Center" Margin="0,0,6,0">
                             <TextBlock.Style>

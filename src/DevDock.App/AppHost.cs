@@ -11,6 +11,7 @@ using DevDock.App.ViewModels;
 using DevDock.App.Views;
 using DevDock.Core.Configuration;
 using DevDock.Core.Docker;
+using DevDock.Core.Docs;
 using DevDock.Core.Downloads;
 using DevDock.Core.Jdk;
 using DevDock.Core.Launching;
@@ -79,6 +80,8 @@ internal sealed class AppHost : IShellActions, IDisposable
 
         _configWatcher = new ConfigWatcher(_paths.ConfigPath);
         _configWatcher.Changed += (_, _) => _dispatcher.BeginInvoke(ReloadConfig);
+
+        NotifyIfUpgraded();
 
         if (created)
         {
@@ -187,6 +190,67 @@ internal sealed class AppHost : IShellActions, IDisposable
         }
     }
 
+    // ── 說明與版本 ─────────────────────────────────────────
+
+    private static string CurrentVersion =>
+        typeof(AppHost).Assembly.GetName().Version?.ToString(3) ?? "0.0.0";
+
+    private static string HelpDirectory =>
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DevDock", "help");
+
+    public void OpenHelp(string? type) => OpenDoc(HelpDocs.ItemTypes, type);
+
+    private void OpenDoc(string name, string? scrollToType = null)
+    {
+        try
+        {
+            // 內建文件轉成 HTML 寫到本機資料夾，再交給預設瀏覽器開啟
+            var path = HelpDocs.WriteHtml(HelpDirectory, name, scrollToType);
+            Launcher.Start(new LaunchPlan { FileName = path, UseShellExecute = true, DisplayCommand = path });
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or Win32Exception or LaunchException)
+        {
+            Log.Warning(ex, "無法開啟說明文件 {Name}", name);
+            Notify("無法開啟說明文件", ex.Message, NotificationIcon.Warning);
+        }
+    }
+
+    private static ChangelogEntry? CurrentChangelog()
+    {
+        try
+        {
+            return ChangelogReader.Find(ChangelogReader.Parse(HelpDocs.ReadMarkdown(HelpDocs.Changelog)), CurrentVersion);
+        }
+        catch (InvalidOperationException)
+        {
+            return null;
+        }
+    }
+
+    public void ShowAbout()
+    {
+        var dialog = new AboutDialog(CurrentVersion, CurrentChangelog(), () => OpenDoc(HelpDocs.Changelog), () => OpenHelp(null))
+        {
+            Owner = _window is { IsVisible: true } ? _window : null,
+        };
+        dialog.ShowDialog();
+    }
+
+    /// <summary>升級後第一次啟動時，通知這一版的重點。</summary>
+    private void NotifyIfUpgraded()
+    {
+        var stateFile = Path.Combine(Path.GetDirectoryName(_paths.LogDirectory)!, "last-version.txt");
+        var previous = VersionTracker.CheckUpgrade(stateFile, CurrentVersion);
+        if (previous is null)
+        {
+            return;
+        }
+
+        Log.Information("已從 v{Previous} 升級到 v{Current}", previous, CurrentVersion);
+        var highlights = CurrentChangelog()?.Lines.Where(l => l.StartsWith('・')).Take(3) ?? Enumerable.Empty<string>();
+        Notify($"DevDock 已更新到 v{CurrentVersion}", string.Join("\n", highlights) + "\n（系統匣選單「關於 DevDock」可看完整內容）", NotificationIcon.Info);
+    }
+
     public void OpenLogFolder()
     {
         Directory.CreateDirectory(_paths.LogDirectory);
@@ -220,7 +284,8 @@ internal sealed class AppHost : IShellActions, IDisposable
             _config.Categories.Select(c => c.Name),
             _context.Jdks.Keys,
             _config.Settings.AllowedUrlSchemes,
-            SaveNewItem)
+            SaveNewItem,
+            OpenHelp)
         {
             Owner = _window is { IsVisible: true } ? _window : null,
         };
@@ -676,6 +741,7 @@ internal sealed class AppHost : IShellActions, IDisposable
         menu.Items.Add(MenuItem("開啟設定檔", OpenConfigFile));
         menu.Items.Add(MenuItem("重新載入設定", ReloadConfig));
         menu.Items.Add(MenuItem("開啟 log 資料夾", OpenLogFolder));
+        menu.Items.Add(MenuItem("關於 DevDock", ShowAbout));
         menu.Items.Add(new Separator());
         menu.Items.Add(MenuItem("結束", Exit));
 

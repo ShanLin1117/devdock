@@ -15,6 +15,7 @@ public partial class AddItemDialog : Window
     private const string NoJdk = "（不指定）";
 
     private readonly Func<string, ItemConfig, string?> _save;
+    private readonly Action<string?> _openHelp;
     private readonly IReadOnlyList<string> _allowedUrlSchemes;
     private bool _loading = true;
 
@@ -25,9 +26,11 @@ public partial class AddItemDialog : Window
         IEnumerable<string> categories,
         IEnumerable<int> jdkVersions,
         IReadOnlyList<string> allowedUrlSchemes,
-        Func<string, ItemConfig, string?> save)
+        Func<string, ItemConfig, string?> save,
+        Action<string?> openHelp)
     {
         _save = save;
+        _openHelp = openHelp;
         _allowedUrlSchemes = allowedUrlSchemes;
         InitializeComponent();
 
@@ -85,6 +88,8 @@ public partial class AddItemDialog : Window
     }
 
     private void OnTypeChanged(object sender, RoutedEventArgs e) => UpdateFields();
+
+    private void OnHelp(object sender, RoutedEventArgs e) => _openHelp(SelectedType);
 
     private void OnFieldChanged(object sender, RoutedEventArgs e) => UpdatePreview();
 

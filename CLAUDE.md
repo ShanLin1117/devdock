@@ -27,3 +27,4 @@ dotnet publish src/DevDock.App -p:PublishProfile=win-x64   # 發佈前先清空 
 - 註解與文件用繁體中文（台灣用語），程式識別字與技術名詞保留英文。
 - 改寫使用者設定檔時保留註解，寫入前先驗證並建立 `.bak`。
 - 個人設定放 `.scratch/`（已被 git 忽略），不要 commit。
+- 發新版時：`Directory.Build.props` 的 `Version` 依語意化版本調整，並在 `CHANGELOG.md` 最上面加上該版本的變更（App 的「關於」會讀這份檔案，測試會檢查目前版本有對應紀錄）。

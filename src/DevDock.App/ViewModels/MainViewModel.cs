@@ -396,6 +396,9 @@ public sealed partial class MainViewModel : ObservableObject
     private void OpenLogs() => _actions.OpenLogFolder();
 
     [RelayCommand]
+    private void ShowAbout() => _actions.ShowAbout();
+
+    [RelayCommand]
     private void ToggleOrganizer() => _actions.ToggleOrganizer();
 
     [RelayCommand]

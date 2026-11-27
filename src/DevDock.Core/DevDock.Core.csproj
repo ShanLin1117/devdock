@@ -5,6 +5,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Markdig" Version="1.6.0" />
     <PackageReference Include="Serilog" Version="4.4.0" />
     <PackageReference Include="Serilog.Sinks.File" Version="7.0.0" />
     <PackageReference Include="YamlDotNet" Version="18.1.0" />
@@ -13,6 +14,9 @@
   <ItemGroup>
     <!-- 第一次啟動時用來產生使用者設定檔的範本 -->
     <EmbeddedResource Include="..\..\config.example.yaml" LogicalName="DevDock.config.example.yaml" />
+    <!-- App 內的「?」說明與「關於」更新紀錄 -->
+    <EmbeddedResource Include="..\..\docs\item-types.md" LogicalName="DevDock.docs.item-types.md" />
+    <EmbeddedResource Include="..\..\CHANGELOG.md" LogicalName="DevDock.docs.changelog.md" />
   </ItemGroup>
 
   <ItemGroup>

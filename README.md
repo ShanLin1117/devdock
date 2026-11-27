@@ -51,7 +51,9 @@ DevDock 常駐在系統匣，把每天要開的工具、專案、網址和自動
 | 搜尋 | 開啟視窗後直接打字；`Ctrl+F` 回到搜尋框 |
 | 開啟第一筆結果 | `Enter` |
 | 清除搜尋／隱藏視窗 | `Esc` |
-| 系統匣右鍵選單 | 下載整理開關、整理現有下載檔案、開啟設定檔、重新載入、開啟 log 資料夾、結束 |
+| 系統匣右鍵選單 | 下載整理開關、整理現有下載檔案、開啟設定檔、重新載入、開啟 log 資料夾、關於 DevDock、結束 |
+| 版本與更新紀錄 | 側欄「關於」或點狀態列的版本號；升級後第一次啟動會通知新版重點 |
+| 類型說明 | 新增表單右上角「類型說明」，用瀏覽器開啟目前類型的說明 |
 
 命令列參數：
 
@@ -155,7 +157,8 @@ Get-StartApps | Where-Object Name -match 'Claude|Terminal'
 | 用途 | 位置 |
 |---|---|
 | 設定檔 | `%APPDATA%\DevDock\config.yaml` |
-| log | `%LOCALAPPDATA%\DevDock\logs\devdock-yyyyMMdd.log`（保留 14 天） |
+| log | `%LOCALAPPDATA%\DevDock\logs\devdock-yyyyMMdd.log`（單檔上限 10 MB，最多保留 14 個檔，舊檔自動刪除） |
+| 說明文件 | `%LOCALAPPDATA%\DevDock\help\`（開啟說明時產生的 HTML，可隨時刪除） |
 | 開機自動啟動 | `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` 的 `DevDock` 值 |
 
 ## 開發
@@ -210,5 +213,6 @@ devdock/
 
 - [項目類型說明](docs/item-types.md)
 - [MVP 需求規格](specs/mvp/requirements.md)
+- [更新紀錄](CHANGELOG.md)
 - [後期目標（Roadmap）](docs/roadmap.md)
 - [資安開發準則](docs/security-guidelines.md)

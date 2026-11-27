@@ -29,6 +29,7 @@ DevDock 的核心工作是「依設定啟動程式」，本質上就是一個指
   - 其他協定要寫在 `settings.allowedUrlSchemes` 才允許（預設只有 `obsidian`）。
   - `file:`、UNC 路徑（`\\host\share`，會自動送出 NTLM 認證）、本機路徑、`ms-msdt:`、`search-ms:` 等已知危險協定**一律拒絕**，寫進白名單也無效。
 - 新增其他會用 Shell 開啟的類型時，要先在 `UrlPolicy` 或對應的 Policy 類別定義允許範圍，不可以直接把設定值當 `FileName`。
+- 內建說明文件（`HelpDocs`）只會開啟 DevDock 自己產生的 HTML 檔；Markdown 轉換時關閉原始 HTML（`DisableHtml`），捲動目標以 JSON 字串嵌入 script。
 
 ### 2.2 組指令
 

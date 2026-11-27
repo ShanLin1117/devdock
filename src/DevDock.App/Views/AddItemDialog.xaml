@@ -22,7 +22,16 @@
         <!-- 標題 -->
         <Border DockPanel.Dock="Top" Background="{StaticResource SurfaceAltBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="24,16">
             <StackPanel>
-                <TextBlock Text="新增項目" FontSize="17" FontWeight="SemiBold" />
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Click="OnHelp" ToolTip="用瀏覽器開啟目前類型的說明" Cursor="Hand"
+                            Style="{StaticResource BaseButton}" Padding="10,2" VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE897;" Style="{StaticResource Glyph}" FontSize="13" VerticalAlignment="Center" />
+                            <TextBlock Text="類型說明" Margin="6,0,0,0" />
+                        </StackPanel>
+                    </Button>
+                    <TextBlock Text="新增項目" FontSize="17" FontWeight="SemiBold" />
+                </DockPanel>
                 <TextBlock x:Name="HeaderHint" Text="填寫後會加進設定檔，存檔後立即出現在啟動台。" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,3,0,0" />
             </StackPanel>
         </Border>
