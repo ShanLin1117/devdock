@@ -95,6 +95,8 @@ categories:
 
 ### 項目類型
 
+每種類型的用途、欄位、範例與怎麼選，請見[項目類型說明](docs/item-types.md)。
+
 | type | 必要欄位 | 選填欄位 |
 |---|---|---|
 | `app` | `path`（exe、`.lnk` 或 `shell:AppsFolder\<AppID>`） | `args`、`workingDir` |
@@ -206,6 +208,7 @@ devdock/
 
 ## 文件
 
+- [項目類型說明](docs/item-types.md)
 - [MVP 需求規格](specs/mvp/requirements.md)
 - [後期目標（Roadmap）](docs/roadmap.md)
 - [資安開發準則](docs/security-guidelines.md)
