@@ -74,6 +74,51 @@
                 <TextBox x:Name="UrlBox" FontFamily="{StaticResource MonoFont}" TextChanged="OnFieldChanged" />
             </StackPanel>
 
+            <!-- SSH -->
+            <StackPanel x:Name="SshRow" Margin="0,14,0,0">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="2*" />
+                        <ColumnDefinition Width="16" />
+                        <ColumnDefinition Width="1.3*" />
+                        <ColumnDefinition Width="16" />
+                        <ColumnDefinition Width="0.7*" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock Text="主機（IP、主機名稱或 ssh config 別名）" Style="{StaticResource FieldLabel}" />
+                        <TextBox x:Name="HostBox" FontFamily="{StaticResource MonoFont}" TextChanged="OnFieldChanged" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
+                        <TextBlock Text="使用者（選填）" Style="{StaticResource FieldLabel}" />
+                        <TextBox x:Name="UserBox" FontFamily="{StaticResource MonoFont}" TextChanged="OnFieldChanged" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="4">
+                        <TextBlock Text="Port" Style="{StaticResource FieldLabel}" />
+                        <TextBox x:Name="SshPortBox" Text="22" TextChanged="OnFieldChanged" />
+                    </StackPanel>
+                </Grid>
+                <Grid Margin="0,14,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="16" />
+                        <ColumnDefinition Width="140" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock Text="私鑰檔（選填，沒填由 ssh 自己決定）" Style="{StaticResource FieldLabel}" />
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Content="選檔案…" Style="{StaticResource BaseButton}" Margin="6,0,0,0" Click="OnBrowseKey" />
+                            <TextBox x:Name="KeyBox" FontFamily="{StaticResource MonoFont}" TextChanged="OnFieldChanged" />
+                        </DockPanel>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
+                        <TextBlock Text="環境" Style="{StaticResource FieldLabel}" />
+                        <ComboBox x:Name="EnvBox" IsEditable="True" SelectionChanged="OnFieldChanged" KeyUp="OnFieldChanged" />
+                    </StackPanel>
+                </Grid>
+                <TextBlock Text="環境選 prod 時，連線前會要求確認，終端機分頁也會顯示成紅色。請使用金鑰登入，DevDock 不儲存密碼。"
+                           Foreground="{StaticResource TextMutedBrush}" FontSize="12" Margin="0,4,0,0" TextWrapping="Wrap" />
+            </StackPanel>
+
             <!-- JDK -->
             <StackPanel x:Name="JdkRow" Margin="0,14,0,0">
                 <TextBlock Text="JDK" Style="{StaticResource FieldLabel}" />

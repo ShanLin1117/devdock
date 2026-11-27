@@ -37,6 +37,15 @@ services:
     organizeOnStartup: false  # 啟動時是否整理資料夾中原本就有的檔案
     notify: true              # 整理後是否顯示通知
 
+# SSH 主機連線：自動列出 ~/.ssh/config 的 Host，點選後開 Windows Terminal 分頁執行 ssh <Host>
+# 也可以在下面的分類手動加 type: ssh 項目
+ssh:
+  importConfig: true
+  configPath: '%USERPROFILE%\.ssh\config'
+  category: 主機連線          # 匯入的主機放在這個分類
+  prodHosts: []               # 正式機（支援 * ?），例如 ['*-prod', 'erp-*']：連線前確認、分頁顯示紅色
+  exclude: []                 # 不要列出的 Host，例如 ['github.com']
+
 categories:
   - name: 開發工具
     items:
@@ -105,6 +114,17 @@ categories:
       #   type: terminal
       #   jdk: "17"
       #   workingDir: 'D:\projects'
+
+  - name: 主機連線
+    items: []
+      # - name: 測試機 web-01
+      #   type: ssh
+      #   host: 10.0.0.11             # IP、主機名稱或 ssh config 的 Host 別名
+      #   user: deploy                # 選填
+      #   port: 2222                  # 選填，預設 22
+      #   identityFile: '%USERPROFILE%\.ssh\id_ed25519'   # 選填
+      #   env: prod                   # 選填：dev、uat、prod…；prod 連線前會確認
+      #   args: '-L 5432:localhost:5432'                   # 選填：其他 ssh 選項
 
   - name: 網站
     items:

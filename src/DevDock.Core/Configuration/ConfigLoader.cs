@@ -85,6 +85,10 @@ public static partial class ConfigLoader
         config.Services ??= new ServicesConfig();
         config.Services.DownloadOrganizer ??= new DownloadOrganizerConfig();
         config.Categories ??= new List<CategoryConfig>();
+        config.Ssh ??= new SshSettings();
+        config.Ssh.ProdHosts ??= new List<string>();
+        config.Ssh.Exclude ??= new List<string>();
+        config.Ssh.ConfigPath = Expand(config.Ssh.ConfigPath) ?? "";
 
         config.Tools.Vscode = Expand(config.Tools.Vscode);
         config.Tools.DockerDesktop = Expand(config.Tools.DockerDesktop);
@@ -136,6 +140,7 @@ public static partial class ConfigLoader
                 item.WorkingDir = Expand(item.WorkingDir);
                 item.File = Expand(item.File);
                 item.Args = Expand(item.Args);
+                item.IdentityFile = Expand(item.IdentityFile);
                 item.Params ??= new List<ParamConfig>();
                 item.Profiles ??= new List<string>();
                 valid.Add(item);
@@ -177,6 +182,11 @@ public static partial class ConfigLoader
             && UrlPolicy.Check(item.Url, settings.AllowedUrlSchemes) is { } urlProblem)
         {
             return urlProblem;
+        }
+
+        if (item.Type.Equals(ItemTypes.Ssh, StringComparison.OrdinalIgnoreCase) && SshPolicy.Check(item) is { } sshProblem)
+        {
+            return sshProblem;
         }
 
         if (item.Type.Equals(ItemTypes.Compose, StringComparison.OrdinalIgnoreCase)

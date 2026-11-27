@@ -22,6 +22,9 @@ public static class LaunchPlanner
     public const string ProfileParam = "profile";
     public const string ComposeActionParam = "action";
 
+    /// <summary>正式機分頁的顏色（Windows Terminal --tabColor）。</summary>
+    public const string ProdTabColor = "#C42B1C";
+
     public static readonly IReadOnlyList<string> ComposeActions = new[] { "up -d", "down", "logs -f", "ps", "restart" };
 
     /// <summary>傳給 .bat/.cmd 時會被 cmd.exe 解讀的字元。</summary>
@@ -63,6 +66,10 @@ public static class LaunchPlanner
         ItemTypes.SpringBoot => new LaunchPrecheck(item.Port, false),
         // docker compose 的所有動作都需要 Docker Engine
         ItemTypes.Compose => new LaunchPrecheck(null, true),
+        ItemTypes.Ssh when item.IsProd => LaunchPrecheck.None with
+        {
+            ConfirmMessage = $"「{item.Name}」標記為正式環境（{item.Env}）。\n\n確定要連線嗎？",
+        },
         _ => LaunchPrecheck.None,
     };
 
@@ -78,6 +85,7 @@ public static class LaunchPlanner
             ItemTypes.Terminal => BuildTerminal(item, context),
             ItemTypes.SpringBoot => BuildSpringBoot(item, values, context),
             ItemTypes.Compose => BuildCompose(item, values, context),
+            ItemTypes.Ssh => BuildSsh(item, context),
             _ => throw new LaunchException($"不支援的 type「{item.Type}」"),
         };
 
@@ -470,6 +478,56 @@ public static class LaunchPlanner
         return (path, null);
     }
 
+    // ── SSH ────────────────────────────────────────────────
+
+    private static LaunchPlan BuildSsh(ItemConfig item, LaunchContext context)
+    {
+        // 設定載入時已檢查；ssh 會把 - 開頭的目的地當成選項，執行前再擋一次
+        if (SshPolicy.Check(item) is { } problem)
+        {
+            throw new LaunchException($"無法連線：{problem}");
+        }
+
+        var command = BuildSshCommand(item);
+        var script = new StringBuilder();
+        if (item.IsProd)
+        {
+            script.AppendLine($"Write-Host {Quoting.PowerShell($"⚠ 正式環境（{item.Env}）：{item.Name}")} -ForegroundColor Red");
+        }
+
+        script.AppendLine(command);
+
+        var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        return InTerminal(item.Name, home, script.ToString(), command, context, item.IsProd ? ProdTabColor : null);
+    }
+
+    /// <summary>組出 ssh 指令：ssh [-p port] [-i key] [args] [user@]host。</summary>
+    internal static string BuildSshCommand(ItemConfig item)
+    {
+        var parts = new List<string> { "ssh" };
+        if (item.Port is int port)
+        {
+            parts.Add("-p");
+            parts.Add(port.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        }
+
+        if (!string.IsNullOrWhiteSpace(item.IdentityFile))
+        {
+            parts.Add("-i");
+            parts.Add(Quoting.PowerShell(item.IdentityFile));
+        }
+
+        // 使用者自己寫的 ssh 選項（例如 -L 8080:localhost:8080），放在目的地前面
+        if (!string.IsNullOrWhiteSpace(item.Args))
+        {
+            parts.Add(item.Args);
+        }
+
+        var destination = item.User is null ? item.Host! : $"{item.User}@{item.Host}";
+        parts.Add(Quoting.PowerShell(destination));
+        return string.Join(' ', parts);
+    }
+
     // ── 共用 ───────────────────────────────────────────────
 
     private static void AppendJdk(StringBuilder script, string? jdk, LaunchContext context)
@@ -490,7 +548,7 @@ public static class LaunchPlanner
         script.AppendLine($"Write-Host {Quoting.PowerShell($"JDK {info.Major} ({info.Version}) → {info.HomePath}")} -ForegroundColor Cyan");
     }
 
-    private static LaunchPlan InTerminal(string title, string workingDir, string script, string display, LaunchContext context)
+    private static LaunchPlan InTerminal(string title, string workingDir, string script, string display, LaunchContext context, string? tabColor = null)
     {
         if (!Directory.Exists(workingDir))
         {
@@ -510,8 +568,14 @@ public static class LaunchPlanner
                 "-w", "0", "new-tab",
                 "--title", Quoting.ForWindowsTerminal(title),
                 "-d", Quoting.ForWindowsTerminal(workingDir),
-                context.Tools.Pwsh,
             };
+            if (tabColor is not null)
+            {
+                args.Add("--tabColor");
+                args.Add(tabColor);
+            }
+
+            args.Add(context.Tools.Pwsh);
             args.AddRange(shellArgs);
 
             return new LaunchPlan

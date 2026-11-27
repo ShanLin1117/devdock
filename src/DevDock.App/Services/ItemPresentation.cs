@@ -28,6 +28,7 @@ internal static class ItemPresentation
         [ItemTypes.Script] = Make("腳本", "", "#EDE9FE", "#6D28D9"),
         [ItemTypes.Terminal] = Make("終端機", "", "#E5E7EB", "#374151"),
         [ItemTypes.SpringBoot] = Make("Spring Boot", "", "#DCFCE7", "#15803D"),
+        [ItemTypes.Ssh] = Make("SSH", "", "#FCE7F3", "#BE185D"),
         [ItemTypes.Compose] = Make("docker compose", "", "#E0F2FE", "#0369A1"),
     };
 
@@ -45,6 +46,7 @@ internal static class ItemPresentation
         new KeyValuePair<string, string>("終端機", ItemTypes.Terminal),
         new KeyValuePair<string, string>("Spring Boot 專案", ItemTypes.SpringBoot),
         new KeyValuePair<string, string>("docker compose", ItemTypes.Compose),
+        new KeyValuePair<string, string>("SSH 主機", ItemTypes.Ssh),
     };
 
     public static string Label(string type) => Get(type).Label;

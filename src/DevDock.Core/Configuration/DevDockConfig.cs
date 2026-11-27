@@ -1,3 +1,5 @@
+using YamlDotNet.Serialization;
+
 namespace DevDock.Core.Configuration;
 
 /// <summary>
@@ -17,6 +19,9 @@ public sealed class DevDockConfig
     public List<int> CommonPorts { get; set; } = new();
 
     public ServicesConfig Services { get; set; } = new();
+
+    /// <summary>SSH 主機連線：自動讀取 ~/.ssh/config 的 Host。</summary>
+    public SshSettings Ssh { get; set; } = new();
 
     public List<CategoryConfig> Categories { get; set; } = new();
 }
@@ -74,6 +79,26 @@ public sealed class DownloadOrganizerConfig
     public bool Notify { get; set; } = true;
 }
 
+public sealed class SshSettings
+{
+    public const string DefaultCategory = "主機連線";
+    public const string ProdEnv = "prod";
+
+    /// <summary>是否把 ssh config 的 Host 自動列在啟動台。</summary>
+    public bool ImportConfig { get; set; } = true;
+
+    public string ConfigPath { get; set; } = @"%USERPROFILE%\.ssh\config";
+
+    /// <summary>匯入的主機放在哪個分類；和手動加的 ssh 項目可以是同一個分類。</summary>
+    public string Category { get; set; } = DefaultCategory;
+
+    /// <summary>標記為正式機的 Host（支援 * ?），連線前會要求確認並以紅色分頁開啟。</summary>
+    public List<string> ProdHosts { get; set; } = new();
+
+    /// <summary>不要列出的 Host（支援 * ?），例如 GitLab、GitHub 這類只給 git 用的設定。</summary>
+    public List<string> Exclude { get; set; } = new();
+}
+
 public sealed class CategoryConfig
 {
     public string Name { get; set; } = "";
@@ -92,6 +117,7 @@ public sealed class ItemConfig
     public string? Description { get; set; }
 
     /// <summary>實際是否為常用（套用 favorite 沒填時的預設規則）。</summary>
+    [YamlIgnore]
     public bool IsFavorite => Favorite ?? Priority == 1;
 
     /// <summary>執行檔、資料夾、腳本或專案路徑，依 type 而定。</summary>
@@ -125,6 +151,29 @@ public sealed class ItemConfig
 
     // compose
     public string? File { get; set; }
+
+    // ssh（port 與 args 共用上面的欄位）
+    /// <summary>主機名稱、IP 或 ssh config 的 Host 別名。</summary>
+    public string? Host { get; set; }
+
+    public string? User { get; set; }
+
+    /// <summary>私鑰檔路徑（ssh -i）；沒填時由 ssh 依 config 或預設金鑰決定。</summary>
+    public string? IdentityFile { get; set; }
+
+    /// <summary>環境標籤，例如 dev、uat、prod；prod／production 會在連線前要求確認。</summary>
+    public string? Env { get; set; }
+
+    /// <summary>項目來源；ssh-config 表示由 ~/.ssh/config 自動匯入，不在 DevDock 設定檔中。</summary>
+    [YamlIgnore]
+    public string? Source { get; set; }
+
+    [YamlIgnore]
+    public bool IsImported => Source is not null;
+
+    [YamlIgnore]
+    public bool IsProd => Env is not null
+        && (Env.Equals("prod", StringComparison.OrdinalIgnoreCase) || Env.Equals("production", StringComparison.OrdinalIgnoreCase));
 }
 
 public sealed class ParamConfig

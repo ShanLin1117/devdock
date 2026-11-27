@@ -35,6 +35,7 @@ public partial class AddItemDialog : Window
         CategoryBox.ItemsSource = categories.ToList();
         JdkBox.ItemsSource = new[] { NoJdk }.Concat(jdkVersions.Order().Select(v => v.ToString())).ToList();
         JdkBox.SelectedIndex = 0;
+        EnvBox.ItemsSource = new[] { "", "dev", "test", "uat", "prod" };
 
         var item = draft ?? new ItemConfig { Type = ItemTypes.App };
         if (draft is not null)
@@ -64,7 +65,7 @@ public partial class AddItemDialog : Window
     {
         if (categories is null || categories.Count == 0)
         {
-            return "未分類";
+            return type == ItemTypes.Ssh ? SshSettings.DefaultCategory : "未分類";
         }
 
         string[] hints = type switch
@@ -74,12 +75,13 @@ public partial class AddItemDialog : Window
             ItemTypes.Terminal => new[] { "終端機" },
             ItemTypes.SpringBoot => new[] { "Spring" },
             ItemTypes.Compose => new[] { "Docker" },
+            ItemTypes.Ssh => new[] { "主機", "SSH" },
             ItemTypes.VsCode or ItemTypes.VisualStudio or ItemTypes.Folder => new[] { "專案" },
             _ => new[] { "工具" },
         };
 
         return categories.FirstOrDefault(c => hints.Any(h => c.Contains(h, StringComparison.OrdinalIgnoreCase)))
-            ?? categories[0];
+            ?? (type == ItemTypes.Ssh ? SshSettings.DefaultCategory : categories[0]);
     }
 
     private void OnTypeChanged(object sender, RoutedEventArgs e) => UpdateFields();
@@ -95,12 +97,13 @@ public partial class AddItemDialog : Window
         }
 
         var type = SelectedType;
-        Show(PathRow, type != ItemTypes.Url);
+        Show(PathRow, type is not (ItemTypes.Url or ItemTypes.Ssh));
+        Show(SshRow, type == ItemTypes.Ssh);
         Show(UrlRow, type == ItemTypes.Url);
         Show(JdkRow, type is ItemTypes.Terminal or ItemTypes.SpringBoot);
         Show(CommandRow, type == ItemTypes.Terminal);
         Show(SpringRow, type == ItemTypes.SpringBoot);
-        Show(ArgsRow, type is ItemTypes.App or ItemTypes.VsCode or ItemTypes.Script);
+        Show(ArgsRow, type is ItemTypes.App or ItemTypes.VsCode or ItemTypes.Script or ItemTypes.Ssh);
         Show(ScriptHint, type == ItemTypes.Script);
 
         (PathLabel.Text, var file, var folder) = type switch
@@ -157,6 +160,13 @@ public partial class AddItemDialog : Window
                 item.WorkingDir = path;
                 item.Command = Clean(CommandBox.Text);
                 break;
+            case ItemTypes.Ssh:
+                item.Host = Clean(HostBox.Text);
+                item.User = Clean(UserBox.Text);
+                item.Port = int.TryParse(SshPortBox.Text.Trim(), out var sshPort) && sshPort != 22 ? sshPort : null;
+                item.IdentityFile = Clean(KeyBox.Text);
+                item.Env = Clean(EnvBox.Text);
+                break;
             case ItemTypes.Compose when path is not null && File.Exists(path):
                 item.File = path;
                 break;
@@ -176,7 +186,7 @@ public partial class AddItemDialog : Window
             item.Port = int.TryParse(PortBox.Text.Trim(), out var port) && port is > 0 and < 65536 ? port : null;
         }
 
-        if (type is ItemTypes.App or ItemTypes.VsCode or ItemTypes.Script)
+        if (type is ItemTypes.App or ItemTypes.VsCode or ItemTypes.Script or ItemTypes.Ssh)
         {
             item.Args = Clean(ArgsBox.Text);
         }
@@ -212,6 +222,23 @@ public partial class AddItemDialog : Window
 
             // 拖放進來的 .url 捷徑內容不一定可信，存檔前就先擋（SEC-01）
             return UrlPolicy.Check(item.Url, _allowedUrlSchemes) is { } problem ? problem + "。" : null;
+        }
+
+        if (item.Type == ItemTypes.Ssh)
+        {
+            if (!int.TryParse(SshPortBox.Text.Trim(), out var port) || port is < 1 or > 65535)
+            {
+                return "Port 必須是 1–65535 的數字。";
+            }
+
+            // 和設定檔載入時同一套檢查（host／user 不可被當成 ssh 選項）
+            if (SshPolicy.Check(item) is { } sshProblem)
+            {
+                return sshProblem + "。";
+            }
+
+            var key = item.IdentityFile is null ? null : Environment.ExpandEnvironmentVariables(item.IdentityFile);
+            return key is null || File.Exists(key) ? null : $"找不到私鑰檔：{key}";
         }
 
         var path = item.Type == ItemTypes.Terminal ? item.WorkingDir : item.File ?? item.Path;
@@ -260,6 +287,21 @@ public partial class AddItemDialog : Window
         if (dialog.ShowDialog(this) == true)
         {
             ApplyPickedPath(dialog.FileName);
+        }
+    }
+
+    private void OnBrowseKey(object sender, RoutedEventArgs e)
+    {
+        var sshDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".ssh");
+        var dialog = new OpenFileDialog
+        {
+            Filter = "所有檔案|*.*",
+            CheckFileExists = true,
+            InitialDirectory = Directory.Exists(sshDir) ? sshDir : null,
+        };
+        if (dialog.ShowDialog(this) == true)
+        {
+            KeyBox.Text = dialog.FileName;
         }
     }
 

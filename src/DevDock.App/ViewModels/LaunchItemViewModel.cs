@@ -45,6 +45,26 @@ public sealed partial class LaunchItemViewModel : ObservableObject
 
     public bool HasTag => Tag is not null;
 
+    /// <summary>正式環境用紅色標籤，其他用黃色。</summary>
+    public Brush TagBackground => Item.IsProd ? ProdTagBackground : NormalTagBackground;
+
+    public Brush TagForeground => Item.IsProd ? ProdTagForeground : NormalTagForeground;
+
+    /// <summary>從 ~/.ssh/config 匯入的項目不在設定檔中，不能加星號或移除。</summary>
+    public bool IsEditable => !Item.IsImported;
+
+    private static readonly Brush NormalTagBackground = Frozen("#FEF3C7");
+    private static readonly Brush NormalTagForeground = Frozen("#92400E");
+    private static readonly Brush ProdTagBackground = Frozen("#FEE2E2");
+    private static readonly Brush ProdTagForeground = Frozen("#B91C1C");
+
+    private static Brush Frozen(string color)
+    {
+        var brush = new SolidColorBrush((Color)ColorConverter.ConvertFromString(color));
+        brush.Freeze();
+        return brush;
+    }
+
     public string ToolTip { get; }
 
     public bool IsFavorite => Item.IsFavorite;
@@ -88,6 +108,7 @@ public sealed partial class LaunchItemViewModel : ObservableObject
             ItemTypes.Url => ShortUrl(item.Url),
             ItemTypes.Terminal => LastSegment(item.WorkingDir),
             ItemTypes.Compose => LastSegment(item.File ?? item.Path),
+            ItemTypes.Ssh => SshTarget(item),
             ItemTypes.App when item.Path?.StartsWith("shell:", StringComparison.OrdinalIgnoreCase) == true => "Store app",
             _ => LastSegment(item.Path),
         };
@@ -95,8 +116,19 @@ public sealed partial class LaunchItemViewModel : ObservableObject
         return string.IsNullOrEmpty(detail) ? label : $"{label} · {detail}";
     }
 
+    private static string SshTarget(ItemConfig item)
+    {
+        var target = item.User is null ? item.Host ?? "" : $"{item.User}@{item.Host}";
+        return item.Port is int port and not 22 ? $"{target}:{port}" : target;
+    }
+
     private static string? BuildTag(ItemConfig item)
     {
+        if (!string.IsNullOrWhiteSpace(item.Env))
+        {
+            return item.Env.ToUpperInvariant();
+        }
+
         if (!string.IsNullOrWhiteSpace(item.Jdk))
         {
             return $"JDK {item.Jdk}";
@@ -107,7 +139,7 @@ public sealed partial class LaunchItemViewModel : ObservableObject
             return $"{item.Params.Count} 個參數";
         }
 
-        if (item.Port is int port)
+        if (item.Port is int port && item.Type != ItemTypes.Ssh)
         {
             return $":{port}";
         }
@@ -117,7 +149,12 @@ public sealed partial class LaunchItemViewModel : ObservableObject
 
     private static string BuildToolTip(ItemConfig item)
     {
-        var target = item.Type == ItemTypes.Url ? item.Url : item.Path ?? item.File ?? item.WorkingDir ?? item.Command;
+        var target = item.Type switch
+        {
+            ItemTypes.Url => item.Url,
+            ItemTypes.Ssh => "ssh " + SshTarget(item) + (item.IsImported ? "（來自 ~/.ssh/config）" : ""),
+            _ => item.Path ?? item.File ?? item.WorkingDir ?? item.Command,
+        };
         var lines = new List<string> { $"{item.Name}（{ItemPresentation.Label(item.Type)}）" };
         if (!string.IsNullOrWhiteSpace(item.Description))
         {

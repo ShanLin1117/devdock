@@ -217,6 +217,10 @@ public static partial class ConfigWriter
         Add("shell", item.Shell);
         Add("jdk", item.Jdk);
         Add("command", item.Command);
+        Add("host", item.Host);
+        Add("user", item.User);
+        Add("identityFile", item.IdentityFile);
+        Add("env", item.Env);
 
         if (!item.Terminal)
         {

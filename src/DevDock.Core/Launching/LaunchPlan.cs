@@ -46,6 +46,9 @@ public sealed record LaunchPlan
 public sealed record LaunchPrecheck(int? Port, bool RequiresDocker)
 {
     public static readonly LaunchPrecheck None = new(null, false);
+
+    /// <summary>啟動前要使用者確認的訊息（例如連線正式機）；null 表示不需要。</summary>
+    public string? ConfirmMessage { get; init; }
 }
 
 /// <summary>

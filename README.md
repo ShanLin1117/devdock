@@ -15,11 +15,12 @@ DevDock 常駐在系統匣，把每天要開的工具、專案、網址和自動
 | 系統匣常駐 | 雙擊圖示開啟主視窗；關閉視窗只會縮回系統匣；只允許一個實例 |
 | 啟動台 | 依分類顯示所有項目，依 `priority` 排序；上方搜尋框打字篩選，按 Enter 開啟第一筆 |
 | 管理項目 | 「新增」按鈕或把檔案／資料夾拖進視窗新增；卡片右上角的星號加入或移出「常用」；右鍵選單「從啟動台移除」。都會寫回設定檔並保留註解，寫入前備份成 `config.yaml.bak` |
-| 啟動項目類型 | 一般程式／捷徑／Store app、資料夾、網址（可指定 Edge profile）、VS Code、Visual Studio `.sln`、腳本、終端機、Spring Boot、docker compose |
+| 啟動項目類型 | 一般程式／捷徑／Store app、資料夾、網址（可指定 Edge profile）、VS Code、Visual Studio `.sln`、腳本、終端機、Spring Boot、docker compose、SSH 主機 |
 | 帶參數的腳本 | 在設定檔定義參數，點選後跳出表單（文字、勾選、下拉），並即時預覽將執行的指令 |
 | 指定 JDK 的終端機 | 自動偵測已安裝的 JDK，開啟已設定好 `JAVA_HOME` 和 `PATH` 的 Windows Terminal 分頁 |
 | Spring Boot 啟動 | 自動判斷 `mvnw.cmd`／`gradlew.bat`／`mvn`，選擇 profile 後啟動；啟動前檢查 port 是否被佔用 |
 | docker compose | `up -d`、`down`、`logs -f` 等；Docker Desktop 沒開時會詢問是否先啟動 |
+| SSH 主機連線 | 自動列出 `~/.ssh/config` 的 Host，也可以手動加主機；點選後開 Windows Terminal 分頁執行 `ssh`。正式機（`env: prod` 或 `ssh.prodHosts`）連線前會確認，分頁顯示紅色 |
 | Port 工具 | 查詢 port 被哪個程序佔用，確認後可以結束該程序 |
 | 下載整理 | 監控下載資料夾，把新檔案搬到 `yyyy-MM-dd\`（可選擇再依類型分資料夾） |
 | 設定檔自動重新載入 | 存檔後自動套用；語法錯誤時保留原本的設定並通知錯誤行號 |
@@ -105,8 +106,23 @@ categories:
 | `terminal` | | `jdk`、`workingDir`、`command` |
 | `springboot` | `path`（專案資料夾） | `jdk`、`profiles`、`defaultProfile`、`port`、`args` |
 | `compose` | `path`（資料夾或 compose 檔）或 `file` | `args` |
+| `ssh` | `host`（IP、主機名稱或 ssh config 別名） | `user`、`port`、`identityFile`、`env`、`args`（其他 ssh 選項） |
 
 所有項目都可以加上 `priority`（數字越小越前面）、`favorite`（`true` 顯示在「常用」；沒填時 `priority: 1` 的項目視為常用）和 `description`（顯示在提示文字）。
+
+### SSH 主機
+
+`ssh` 區段控制自動匯入 `~/.ssh/config`：
+
+| 欄位 | 預設 | 說明 |
+|---|---|---|
+| `importConfig` | `true` | 是否列出 ssh config 的 Host（萬用字元的 Host 不列；`Host a 10.0.0.1` 這種多個名稱只列第一個） |
+| `configPath` | `%USERPROFILE%\.ssh\config` | ssh config 位置 |
+| `category` | `主機連線` | 匯入的主機放在哪個分類 |
+| `prodHosts` | `[]` | 正式機的 Host 樣式（支援 `*` `?`） |
+| `exclude` | `[]` | 不要列出的 Host 樣式 |
+
+匯入的主機每次載入設定時重新讀取，不會寫進 DevDock 設定檔，所以不能加星號或從啟動台移除；要調整請改 ssh config，或在設定檔手動寫一個相同 `host` 的 `ssh` 項目（手動的優先）。DevDock 不儲存密碼，建議使用金鑰登入。
 
 ### 腳本參數
 

@@ -36,6 +36,7 @@ DevDock 的核心工作是「依設定啟動程式」，本質上就是一個指
 - 會變成指令結構的值（參數名稱、旗標、子命令）不能靠跳脫，要用**格式或白名單**：
   - 參數名稱：`^[A-Za-z_][A-Za-z0-9_-]*$`（`ConfigLoader`）。
   - compose 動作：只接受 `LaunchPlanner.ComposeActions`。
+  - ssh 的 `host`、`user`：`SshPolicy` 格式白名單，不可以 `-` 開頭（否則會被 ssh 當成 `-oProxyCommand=...` 這類選項）；`~/.ssh/config` 匯入的 Host 別名也走同一套檢查。
   - 新增類似的下拉選項時，核心層要再驗證一次，不能只相信 UI 的下拉選單。
 - 傳給 `.bat`/`.cmd` 的值：`cmd.exe` 不認 PowerShell 的引號，含 `& | < > ^ % ! "` 或換行就拒絕執行。
 - 設定檔裡的 `args`、`command` 屬於「使用者自己寫的指令」，照原樣執行；但要**在參數表單的預覽顯示出來**，讓使用者執行前看得到。

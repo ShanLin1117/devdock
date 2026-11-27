@@ -37,7 +37,7 @@
                                   Command="{Binding PlacementTarget.Tag.LaunchCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
                                   CommandParameter="{Binding}" />
                         <MenuItem Command="{Binding PlacementTarget.Tag.ToggleFavoriteCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                                  CommandParameter="{Binding}">
+                                  CommandParameter="{Binding}" IsEnabled="{Binding IsEditable}">
                             <MenuItem.Style>
                                 <Style TargetType="MenuItem">
                                     <Setter Property="Header" Value="加入常用" />
@@ -50,7 +50,7 @@
                             </MenuItem.Style>
                         </MenuItem>
                         <Separator />
-                        <MenuItem Header="從啟動台移除…"
+                        <MenuItem Header="從啟動台移除…" IsEnabled="{Binding IsEditable}"
                                   Command="{Binding PlacementTarget.Tag.RemoveItemCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
                                   CommandParameter="{Binding}" />
                     </ContextMenu>
@@ -112,13 +112,17 @@
                                                 </Setter.Value>
                                             </Setter>
                                         </DataTrigger>
+                                        <!-- ssh config 匯入的主機不在設定檔中，不提供星號 -->
+                                        <DataTrigger Binding="{Binding IsEditable}" Value="False">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
                             </Button.Style>
                         </Button>
-                        <Border Style="{StaticResource Badge}" Background="#FEF3C7" HorizontalAlignment="Right"
+                        <Border Style="{StaticResource Badge}" Background="{Binding TagBackground}" HorizontalAlignment="Right"
                                 Visibility="{Binding HasTag, Converter={StaticResource BoolToVisibility}}">
-                            <TextBlock Text="{Binding Tag}" FontSize="11" Foreground="#92400E" />
+                            <TextBlock Text="{Binding Tag}" FontSize="11" Foreground="{Binding TagForeground}" />
                         </Border>
                     </StackPanel>
                 </Grid>

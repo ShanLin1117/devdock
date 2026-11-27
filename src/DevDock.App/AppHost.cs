@@ -15,6 +15,7 @@ using DevDock.Core.Downloads;
 using DevDock.Core.Jdk;
 using DevDock.Core.Launching;
 using DevDock.Core.Ports;
+using DevDock.Core.Ssh;
 using DevDock.Core.Startup;
 using H.NotifyIcon;
 using H.NotifyIcon.Core;
@@ -106,6 +107,11 @@ internal sealed class AppHost : IShellActions, IDisposable
             _firstLoad = false;
             return;
         }
+
+        // ~/.ssh/config 的 Host 每次載入時重新讀取，不寫回設定檔
+        var warnings = result.Warnings.ToList();
+        SshHostImporter.ApplyFromFile(result.Config!, warnings);
+        result = result with { Warnings = warnings };
 
         Apply(result.Config!);
 
@@ -545,6 +551,15 @@ internal sealed class AppHost : IShellActions, IDisposable
     private bool RunPrechecks(ItemConfig item)
     {
         var check = LaunchPlanner.GetPrecheck(item);
+
+        if (check.ConfirmMessage is not null)
+        {
+            var confirm = MessageBox.Show(check.ConfirmMessage, item.Name, MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
+            if (confirm != MessageBoxResult.Yes)
+            {
+                return false;
+            }
+        }
 
         if (check.Port is int port)
         {

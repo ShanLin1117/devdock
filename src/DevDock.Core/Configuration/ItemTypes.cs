@@ -14,10 +14,11 @@ public static class ItemTypes
     public const string Terminal = "terminal";
     public const string SpringBoot = "springboot";
     public const string Compose = "compose";
+    public const string Ssh = "ssh";
 
     public static readonly IReadOnlySet<string> All = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
     {
-        App, Folder, Url, VsCode, VisualStudio, Script, Terminal, SpringBoot, Compose,
+        App, Folder, Url, VsCode, VisualStudio, Script, Terminal, SpringBoot, Compose, Ssh,
     };
 
     /// <summary>需要 path 欄位的類型。</summary>
