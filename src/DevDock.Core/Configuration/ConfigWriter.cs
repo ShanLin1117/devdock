@@ -240,6 +240,11 @@ public static partial class ConfigWriter
             fields.Add(("priority", priority.ToString(CultureInfo.InvariantCulture)));
         }
 
+        if (item.Favorite is bool favorite)
+        {
+            fields.Add(("favorite", favorite ? "true" : "false"));
+        }
+
         var pad = new string(' ', indent);
         for (var i = 0; i < fields.Count; i++)
         {

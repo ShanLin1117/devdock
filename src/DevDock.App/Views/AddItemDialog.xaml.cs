@@ -145,7 +145,7 @@ public partial class AddItemDialog : Window
             Name = NameBox.Text.Trim(),
             Type = type,
             Description = Clean(DescriptionBox.Text),
-            Priority = FavoriteBox.IsChecked == true ? 1 : null,
+            Favorite = FavoriteBox.IsChecked == true ? true : null,
         };
 
         switch (type)

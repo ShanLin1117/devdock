@@ -25,11 +25,36 @@
 
         <!-- 啟動項目卡片 -->
         <DataTemplate x:Key="ItemCardTemplate" DataType="{x:Type vm:LaunchItemViewModel}">
-            <Button Style="{StaticResource ItemCardButton}" Width="248" Margin="0,0,10,10"
+            <Button x:Name="Card" Style="{StaticResource ItemCardButton}" Width="248" Margin="0,0,10,10"
                     Visibility="{Binding IsVisible, Converter={StaticResource BoolToVisibility}}"
                     ToolTip="{Binding ToolTip}"
+                    Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=Window}}"
                     Command="{Binding DataContext.LaunchCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                     CommandParameter="{Binding}">
+                <Button.ContextMenu>
+                    <ContextMenu>
+                        <MenuItem Header="開啟" FontWeight="SemiBold"
+                                  Command="{Binding PlacementTarget.Tag.LaunchCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                  CommandParameter="{Binding}" />
+                        <MenuItem Command="{Binding PlacementTarget.Tag.ToggleFavoriteCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                  CommandParameter="{Binding}">
+                            <MenuItem.Style>
+                                <Style TargetType="MenuItem">
+                                    <Setter Property="Header" Value="加入常用" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsFavorite}" Value="True">
+                                            <Setter Property="Header" Value="從常用移除" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </MenuItem.Style>
+                        </MenuItem>
+                        <Separator />
+                        <MenuItem Header="從啟動台移除…"
+                                  Command="{Binding PlacementTarget.Tag.RemoveItemCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                  CommandParameter="{Binding}" />
+                    </ContextMenu>
+                </Button.ContextMenu>
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
@@ -53,10 +78,49 @@
                                    TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
                     </StackPanel>
 
-                    <Border Grid.Column="2" Style="{StaticResource Badge}" Background="#FEF3C7" VerticalAlignment="Top"
-                            Visibility="{Binding HasTag, Converter={StaticResource BoolToVisibility}}">
-                        <TextBlock Text="{Binding Tag}" FontSize="11" Foreground="#92400E" />
-                    </Border>
+                    <StackPanel Grid.Column="2" VerticalAlignment="Top">
+                        <!-- 星號：已加入常用時一直顯示，否則滑鼠移到卡片上才出現 -->
+                        <Button HorizontalAlignment="Right" Cursor="Hand" Focusable="False" Margin="0,-4,-6,0"
+                                Command="{Binding DataContext.ToggleFavoriteCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                CommandParameter="{Binding}">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Border Background="Transparent" Padding="4">
+                                        <ContentPresenter />
+                                    </Border>
+                                </ControlTemplate>
+                            </Button.Template>
+                            <Button.Style>
+                                <Style TargetType="Button">
+                                    <Setter Property="Visibility" Value="Hidden" />
+                                    <Setter Property="ToolTip" Value="加入常用" />
+                                    <Setter Property="Content">
+                                        <Setter.Value>
+                                            <TextBlock Text="&#xE734;" Style="{StaticResource Glyph}" FontSize="15" Foreground="#9CA3AF" />
+                                        </Setter.Value>
+                                    </Setter>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsMouseOver, ElementName=Card}" Value="True">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding IsFavorite}" Value="True">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                            <Setter Property="ToolTip" Value="從常用移除" />
+                                            <Setter Property="Content">
+                                                <Setter.Value>
+                                                    <TextBlock Text="&#xE735;" Style="{StaticResource Glyph}" FontSize="15" Foreground="#F59E0B" />
+                                                </Setter.Value>
+                                            </Setter>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
+                        <Border Style="{StaticResource Badge}" Background="#FEF3C7" HorizontalAlignment="Right"
+                                Visibility="{Binding HasTag, Converter={StaticResource BoolToVisibility}}">
+                            <TextBlock Text="{Binding Tag}" FontSize="11" Foreground="#92400E" />
+                        </Border>
+                    </StackPanel>
                 </Grid>
             </Button>
         </DataTemplate>

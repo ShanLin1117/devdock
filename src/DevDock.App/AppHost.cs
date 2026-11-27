@@ -228,27 +228,78 @@ internal sealed class AppHost : IShellActions, IDisposable
     /// <summary>
     /// 把項目寫回設定檔。寫入前先確認結果仍可解析，避免弄壞使用者的設定檔。
     /// </summary>
-    private string? SaveNewItem(string category, ItemConfig item)
+    private string? SaveNewItem(string category, ItemConfig item) =>
+        EditConfig(
+            yaml => ConfigWriter.AddItem(yaml, category, item),
+            config => config.Categories.Any(c => c.Name == category && c.Items.Any(i => i.Name == item.Name)),
+            $"已新增項目 {item.Name}（{item.Type}）到分類 {category}");
+
+    public void SetFavorite(string category, ItemConfig item, bool favorite)
+    {
+        var error = EditConfig(
+            yaml => ConfigWriter.SetFavorite(yaml, category, item.Name, favorite),
+            config => config.Categories.Any(c => c.Name == category && c.Items.Any(i => i.Name == item.Name && i.IsFavorite == favorite)),
+            $"已將 {item.Name} {(favorite ? "加入" : "移出")}常用");
+
+        if (error is not null)
+        {
+            Notify("無法更新常用", error, NotificationIcon.Warning);
+        }
+    }
+
+    public void RemoveItem(string category, ItemConfig item)
+    {
+        var answer = MessageBox.Show(
+            $"要從啟動台移除「{item.Name}」嗎？\n\n只會從設定檔移除這個項目，不會刪除任何檔案；改錯時可以用設定檔旁的 config.yaml.bak 還原。",
+            "移除項目",
+            MessageBoxButton.OKCancel,
+            MessageBoxImage.Question,
+            MessageBoxResult.Cancel);
+        if (answer != MessageBoxResult.OK)
+        {
+            return;
+        }
+
+        var error = EditConfig(
+            yaml => ConfigWriter.RemoveItem(yaml, category, item.Name),
+            config => !config.Categories.Any(c => c.Name == category && c.Items.Any(i => i.Name == item.Name)),
+            $"已從分類 {category} 移除項目 {item.Name}");
+
+        if (error is not null)
+        {
+            Notify("無法移除項目", error, NotificationIcon.Warning);
+        }
+    }
+
+    /// <summary>
+    /// 共用的設定檔改寫流程：改文字 → 重新解析驗證 → 備份 .bak → 寫入 → 重新載入。
+    /// 回傳 null 表示成功，否則為要顯示給使用者的錯誤訊息。
+    /// </summary>
+    private string? EditConfig(Func<string, string> edit, Func<DevDockConfig, bool> verify, string logMessage)
     {
         try
         {
             var original = File.ReadAllText(_paths.ConfigPath);
-            var updated = ConfigWriter.AddItem(original, category, item);
+            var updated = edit(original);
 
             var check = ConfigLoader.Parse(updated);
-            if (!check.Success || !check.Config!.Categories.Any(c => c.Name == category && c.Items.Any(i => i.Name == item.Name)))
+            if (!check.Success || !verify(check.Config!))
             {
-                Log.Warning("新增項目後的設定檔無法解析，已取消寫入：{Error}", check.Error);
-                return "無法自動寫入設定檔（格式較特殊），請改用「開啟設定檔」手動新增。";
+                Log.Warning("改寫後的設定檔驗證失敗，已取消寫入：{Error}", check.Error);
+                return "無法自動修改設定檔（格式較特殊），請改用「開啟設定檔」手動修改。";
             }
 
             // 先備份一份，萬一寫壞還能還原
             File.Copy(_paths.ConfigPath, _paths.ConfigPath + ".bak", overwrite: true);
             File.WriteAllText(_paths.ConfigPath, updated, new System.Text.UTF8Encoding(false));
-            Log.Information("已新增項目 {Name}（{Type}）到分類 {Category}", item.Name, item.Type, category);
+            Log.Information(logMessage);
 
             ReloadConfig();
             return null;
+        }
+        catch (ConfigEditException ex)
+        {
+            return ex.Message;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

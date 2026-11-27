@@ -47,7 +47,7 @@ public sealed partial class LaunchItemViewModel : ObservableObject
 
     public string ToolTip { get; }
 
-    public bool IsFavorite => Item.Priority == 1;
+    public bool IsFavorite => Item.IsFavorite;
 
     [ObservableProperty]
     private ImageSource? _icon;

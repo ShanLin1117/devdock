@@ -114,7 +114,7 @@
             <TextBlock Text="說明（選填，顯示在卡片上）" Style="{StaticResource FieldLabel}" Margin="0,14,0,4" />
             <TextBox x:Name="DescriptionBox" TextChanged="OnFieldChanged" />
 
-            <CheckBox x:Name="FavoriteBox" Content="加到「常用」（priority: 1）" Margin="0,14,0,0" Checked="OnFieldChanged" Unchecked="OnFieldChanged" />
+            <CheckBox x:Name="FavoriteBox" Content="加到「常用」" Margin="0,14,0,0" Checked="OnFieldChanged" Unchecked="OnFieldChanged" />
 
             <Expander Header="將寫入設定檔的內容" Margin="0,14,0,0" Foreground="{StaticResource TextSecondaryBrush}">
                 <TextBox x:Name="PreviewBox" IsReadOnly="True" FontFamily="{StaticResource MonoFont}" FontSize="12"

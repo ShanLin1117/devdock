@@ -14,6 +14,7 @@ DevDock 常駐在系統匣，把每天要開的工具、專案、網址和自動
 |---|---|
 | 系統匣常駐 | 雙擊圖示開啟主視窗；關閉視窗只會縮回系統匣；只允許一個實例 |
 | 啟動台 | 依分類顯示所有項目，依 `priority` 排序；上方搜尋框打字篩選，按 Enter 開啟第一筆 |
+| 管理項目 | 「新增」按鈕或把檔案／資料夾拖進視窗新增；卡片右上角的星號加入或移出「常用」；右鍵選單「從啟動台移除」。都會寫回設定檔並保留註解，寫入前備份成 `config.yaml.bak` |
 | 啟動項目類型 | 一般程式／捷徑／Store app、資料夾、網址（可指定 Edge profile）、VS Code、Visual Studio `.sln`、腳本、終端機、Spring Boot、docker compose |
 | 帶參數的腳本 | 在設定檔定義參數，點選後跳出表單（文字、勾選、下拉），並即時預覽將執行的指令 |
 | 指定 JDK 的終端機 | 自動偵測已安裝的 JDK，開啟已設定好 `JAVA_HOME` 和 `PATH` 的 Windows Terminal 分頁 |
@@ -105,7 +106,7 @@ categories:
 | `springboot` | `path`（專案資料夾） | `jdk`、`profiles`、`defaultProfile`、`port`、`args` |
 | `compose` | `path`（資料夾或 compose 檔）或 `file` | `args` |
 
-所有項目都可以加上 `priority`（數字越小越前面）和 `description`（顯示在提示文字）。
+所有項目都可以加上 `priority`（數字越小越前面）、`favorite`（`true` 顯示在「常用」；沒填時 `priority: 1` 的項目視為常用）和 `description`（顯示在提示文字）。
 
 ### 腳本參數
 

@@ -369,6 +369,24 @@ public sealed partial class MainViewModel : ObservableObject
     private void AddItem() => _actions.AddItem(null, CurrentCategory);
 
     [RelayCommand]
+    private void ToggleFavorite(LaunchItemViewModel? item)
+    {
+        if (item is not null)
+        {
+            _actions.SetFavorite(item.Category, item.Item, !item.IsFavorite);
+        }
+    }
+
+    [RelayCommand]
+    private void RemoveItem(LaunchItemViewModel? item)
+    {
+        if (item is not null)
+        {
+            _actions.RemoveItem(item.Category, item.Item);
+        }
+    }
+
+    [RelayCommand]
     private void OpenConfig() => _actions.OpenConfigFile();
 
     [RelayCommand]

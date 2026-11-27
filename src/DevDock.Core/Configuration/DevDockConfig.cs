@@ -85,7 +85,14 @@ public sealed class ItemConfig
     public string Name { get; set; } = "";
     public string Type { get; set; } = "";
     public int? Priority { get; set; }
+
+    /// <summary>是否顯示在「常用」；沒填時 priority 為 1 的項目視為常用。</summary>
+    public bool? Favorite { get; set; }
+
     public string? Description { get; set; }
+
+    /// <summary>實際是否為常用（套用 favorite 沒填時的預設規則）。</summary>
+    public bool IsFavorite => Favorite ?? Priority == 1;
 
     /// <summary>執行檔、資料夾、腳本或專案路徑，依 type 而定。</summary>
     public string? Path { get; set; }

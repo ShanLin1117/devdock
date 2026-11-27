@@ -23,4 +23,10 @@ public interface IShellActions
 
     /// <summary>開啟「新增項目」表單；draft 為拖放產生的草稿，category 為預設分類。</summary>
     void AddItem(ItemConfig? draft, string? category);
+
+    /// <summary>把項目加入或移出「常用」（寫回設定檔的 favorite 欄位）。</summary>
+    void SetFavorite(string category, ItemConfig item, bool favorite);
+
+    /// <summary>確認後從設定檔移除項目。</summary>
+    void RemoveItem(string category, ItemConfig item);
 }
