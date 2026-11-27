@@ -18,7 +18,8 @@ public static class Launcher
     public static void Start(LaunchPlan plan)
     {
         var psi = CreateStartInfo(plan);
-        Log.Information("啟動：{FileName} {Arguments}（{Display}）", plan.FileName, MaskEncoded(psi.Arguments), plan.DisplayCommand);
+        Log.Information("啟動：{FileName} {Arguments}（{Display}）", plan.FileName, psi.Arguments, plan.DisplayCommand);
+        WriteScript(plan);
 
         try
         {
@@ -27,10 +28,12 @@ public static class Launcher
         catch (Win32Exception ex) when (ex.NativeErrorCode == 1223)
         {
             // 使用者在 UAC 視窗按了「否」
+            DeleteScript(plan);
             throw new LaunchException("已取消（未允許以系統管理員身分執行）。");
         }
         catch (Win32Exception ex)
         {
+            DeleteScript(plan);
             throw new LaunchException($"無法啟動 {plan.FileName}：{ex.Message}");
         }
     }
@@ -72,6 +75,7 @@ public static class Launcher
         using var process = new Process { StartInfo = psi };
         process.OutputDataReceived += (_, e) => Collect(e.Data);
         process.ErrorDataReceived += (_, e) => Collect(e.Data);
+        WriteScript(plan);
 
         try
         {
@@ -79,6 +83,7 @@ public static class Launcher
         }
         catch (Win32Exception ex)
         {
+            DeleteScript(plan);
             throw new LaunchException($"無法啟動 {plan.FileName}：{ex.Message}");
         }
 
@@ -110,11 +115,39 @@ public static class Launcher
         return psi;
     }
 
-    /// <summary>log 不需要記錄整段 Base64 指令，縮短以免 log 過長。</summary>
-    private static string MaskEncoded(string arguments)
+    /// <summary>pwsh -File 要執行的腳本在啟動前寫入；腳本開頭會自己刪掉檔案。</summary>
+    private static void WriteScript(LaunchPlan plan)
     {
-        const string marker = "-EncodedCommand ";
-        var index = arguments.IndexOf(marker, StringComparison.Ordinal);
-        return index < 0 ? arguments : arguments[..(index + marker.Length)] + "<encoded>";
+        if (plan.Script is null)
+        {
+            return;
+        }
+
+        try
+        {
+            ScriptStore.Write(plan.Script);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            throw new LaunchException($"無法建立啟動腳本：{ex.Message}");
+        }
+    }
+
+    /// <summary>程序沒有啟動成功時，腳本不會自己刪除，這裡代為清掉。</summary>
+    private static void DeleteScript(LaunchPlan plan)
+    {
+        if (plan.Script is null)
+        {
+            return;
+        }
+
+        try
+        {
+            File.Delete(plan.Script.Path);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Log.Warning(ex, "無法刪除啟動腳本 {Path}", plan.Script.Path);
+        }
     }
 }

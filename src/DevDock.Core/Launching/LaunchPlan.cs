@@ -25,6 +25,9 @@ public sealed record LaunchPlan
     /// </summary>
     public bool RunHidden { get; init; }
 
+    /// <summary>啟動前要先寫到磁碟的腳本（pwsh -File 執行的檔案）；null 表示不需要。</summary>
+    public ScriptFile? Script { get; init; }
+
     /// <summary>給使用者看的指令內容（例如參數表單上的預覽）。</summary>
     public required string DisplayCommand { get; init; }
 

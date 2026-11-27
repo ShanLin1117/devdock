@@ -10,6 +10,9 @@ settings:
   # edgeProfile: Default    # 使用 Edge 時的預設 profile 資料夾名稱
   # url 項目除了 http/https 之外允許的協定；file:、UNC 路徑與已知危險協定一律不允許
   allowedUrlSchemes: [obsidian]
+  # 執行 PowerShell 時帶的 -ExecutionPolicy（RemoteSigned、AllSigned、Bypass、Unrestricted）；
+  # 沒填時沿用系統設定。只有公司政策擋掉 DevDock 的啟動腳本時才需要設定。
+  # executionPolicy: RemoteSigned
 
 # 外部工具路徑；沒填就自動偵測
 tools: {}

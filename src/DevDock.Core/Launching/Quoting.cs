@@ -50,10 +50,6 @@ public static class Quoting
 
     public static string WindowsArguments(IEnumerable<string> args) => string.Join(' ', args.Select(WindowsArgument));
 
-    /// <summary>PowerShell -EncodedCommand 需要 UTF-16LE 的 Base64。</summary>
-    public static string EncodePowerShellCommand(string script) =>
-        Convert.ToBase64String(Encoding.Unicode.GetBytes(script));
-
     /// <summary>
     /// Windows Terminal 把 ; 當成子命令分隔符號，標題、目錄等字串要跳脫成 \;。
     /// </summary>

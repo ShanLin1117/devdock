@@ -8,10 +8,12 @@ namespace DevDock.Core.Launching;
 /// <summary>
 /// 產生啟動計畫時需要的環境資訊。
 /// </summary>
+/// <param name="ScriptDirectory">暫存啟動腳本的資料夾；null 時使用 <see cref="ScriptStore.DefaultDirectory"/>。</param>
 public sealed record LaunchContext(
     ResolvedTools Tools,
     IReadOnlyDictionary<int, JdkInfo> Jdks,
-    AppSettings Settings);
+    AppSettings Settings,
+    string? ScriptDirectory = null);
 
 /// <summary>
 /// 把設定檔中的項目轉成實際要執行的 <see cref="LaunchPlan"/>。
@@ -219,7 +221,7 @@ public static class LaunchPlanner
         EnsureFileExists(path);
 
         var shell = ResolveShell(item);
-        var command = BuildScriptCommand(path, shell, item.Params, values, item.Args);
+        var command = BuildScriptCommand(path, shell, item.Params, values, item.Args, context.Settings.ExecutionPolicy);
         var workingDir = item.WorkingDir ?? Path.GetDirectoryName(path)!;
 
         var script = new StringBuilder();
@@ -238,7 +240,8 @@ public static class LaunchPlanner
         string shell,
         IReadOnlyList<ParamConfig> parameters,
         IReadOnlyDictionary<string, string> values,
-        string? rawArgs)
+        string? rawArgs,
+        string? executionPolicy = null)
     {
         var parts = new List<string>();
 
@@ -246,7 +249,9 @@ public static class LaunchPlanner
         {
             case "powershell":
                 // 指定用 Windows PowerShell 5.1 執行
-                parts.Add("& powershell.exe -NoProfile -ExecutionPolicy Bypass -File");
+                parts.Add("& powershell.exe -NoProfile");
+                parts.AddRange(ExecutionPolicyArgs(executionPolicy));
+                parts.Add("-File");
                 parts.Add(Quoting.PowerShell(path));
                 parts.AddRange(PowerShellParams(parameters, values));
                 break;
@@ -555,11 +560,16 @@ public static class LaunchPlanner
             throw new LaunchException($"工作目錄不存在：{workingDir}");
         }
 
-        var fullScript = $"$Host.UI.RawUI.WindowTitle = {Quoting.PowerShell(title)}\n"
+        var scriptFile = CreateScript(
+            context,
+            $"$Host.UI.RawUI.WindowTitle = {Quoting.PowerShell(title)}\n"
             + $"Set-Location -LiteralPath {Quoting.PowerShell(workingDir)}\n"
-            + script;
-        var encoded = Quoting.EncodePowerShellCommand(fullScript);
-        var shellArgs = new[] { "-NoExit", "-NoLogo", "-ExecutionPolicy", "Bypass", "-EncodedCommand", encoded };
+            + script);
+
+        // -File 必須放最後，後面的參數會被當成腳本參數
+        var shellArgs = new List<string> { "-NoExit", "-NoLogo" };
+        shellArgs.AddRange(ExecutionPolicyArgs(context.Settings.ExecutionPolicy));
+        shellArgs.Add("-File");
 
         if (context.Tools.WindowsTerminal is not null)
         {
@@ -577,6 +587,7 @@ public static class LaunchPlanner
 
             args.Add(context.Tools.Pwsh);
             args.AddRange(shellArgs);
+            args.Add(Quoting.ForWindowsTerminal(scriptFile.Path));
 
             return new LaunchPlan
             {
@@ -584,10 +595,12 @@ public static class LaunchPlanner
                 Arguments = args,
                 WorkingDirectory = workingDir,
                 DisplayCommand = display,
+                Script = scriptFile,
             };
         }
 
         // 沒有 Windows Terminal 時，直接開一個 PowerShell 視窗
+        shellArgs.Add(scriptFile.Path);
         return new LaunchPlan
         {
             FileName = context.Tools.Pwsh,
@@ -595,6 +608,7 @@ public static class LaunchPlanner
             WorkingDirectory = workingDir,
             UseShellExecute = true,
             DisplayCommand = display,
+            Script = scriptFile,
         };
     }
 
@@ -606,19 +620,52 @@ public static class LaunchPlanner
         }
 
         // 輸出會被 DevDock 讀取並寫入 log，統一用 UTF-8
-        var fullScript = "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8\n"
+        var scriptFile = CreateScript(
+            context,
+            "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8\n"
             + "$OutputEncoding = [System.Text.Encoding]::UTF8\n"
             + script
-            + "exit $LASTEXITCODE\n";
+            + "exit $LASTEXITCODE\n");
+
+        var args = new List<string> { "-NoProfile", "-NonInteractive" };
+        args.AddRange(ExecutionPolicyArgs(context.Settings.ExecutionPolicy));
+        args.Add("-File");
+        args.Add(scriptFile.Path);
 
         return new LaunchPlan
         {
             FileName = context.Tools.Pwsh,
-            Arguments = new[] { "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-EncodedCommand", Quoting.EncodePowerShellCommand(fullScript) },
+            Arguments = args,
             WorkingDirectory = workingDir,
             RunHidden = true,
             DisplayCommand = display,
+            Script = scriptFile,
         };
+    }
+
+    /// <summary>產生暫存腳本（只決定路徑與內容，實際寫入由 <see cref="Launcher"/> 在啟動前處理）。</summary>
+    private static ScriptFile CreateScript(LaunchContext context, string body) =>
+        new(
+            ScriptStore.NewPath(context.ScriptDirectory ?? ScriptStore.DefaultDirectory),
+            ScriptStore.SelfDeleteLine + "\n" + body);
+
+    /// <summary>
+    /// 沒有設定 executionPolicy 時不帶參數，沿用系統的執行原則（SEC-03）。
+    /// 值已在 ConfigLoader 以白名單驗證；這裡再擋一次，避免拼進指令。
+    /// </summary>
+    internal static IEnumerable<string> ExecutionPolicyArgs(string? policy)
+    {
+        if (string.IsNullOrWhiteSpace(policy))
+        {
+            return Array.Empty<string>();
+        }
+
+        if (!AppSettings.ExecutionPolicies.Contains(policy))
+        {
+            throw new LaunchException($"不支援的 executionPolicy「{policy}」");
+        }
+
+        return new[] { "-ExecutionPolicy", policy };
     }
 
     internal static string ResolveShell(ItemConfig item)

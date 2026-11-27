@@ -1,4 +1,3 @@
-using System.Text;
 using DevDock.Core.Configuration;
 using DevDock.Core.Jdk;
 using DevDock.Core.Launching;
@@ -17,10 +16,11 @@ public class SshTests
             new Dictionary<int, JdkInfo>(),
             new AppSettings());
 
+    /// <summary>取出 pwsh -File 要執行的腳本內容。</summary>
     private static string DecodeScript(LaunchPlan plan)
     {
-        var index = plan.Arguments.ToList().IndexOf("-EncodedCommand");
-        return Encoding.Unicode.GetString(Convert.FromBase64String(plan.Arguments[index + 1]));
+        Assert.NotNull(plan.Script);
+        return plan.Script.Content;
     }
 
     private static ItemConfig Ssh(string host, string? user = null) => new() { Name = "主機", Type = ItemTypes.Ssh, Host = host, User = user };

@@ -41,6 +41,11 @@ DevDock 的核心工作是「依設定啟動程式」，本質上就是一個指
   - 新增類似的下拉選項時，核心層要再驗證一次，不能只相信 UI 的下拉選單。
 - 傳給 `.bat`/`.cmd` 的值：`cmd.exe` 不認 PowerShell 的引號，含 `& | < > ^ % ! "` 或換行就拒絕執行。
 - 設定檔裡的 `args`、`command` 屬於「使用者自己寫的指令」，照原樣執行；但要**在參數表單的預覽顯示出來**，讓使用者執行前看得到。
+- 啟動 PowerShell 一律產生暫存 `.ps1`（`ScriptStore`，放在 `%LOCALAPPDATA%\DevDock\run`）再用 `-File` 執行：
+  - **不使用 `-EncodedCommand`**，也**不固定帶 `-ExecutionPolicy Bypass`**。這兩者是惡意程式的典型特徵，在企業 EDR 上容易被攔截或送出告警。
+  - 執行原則只在使用者設定 `settings.executionPolicy` 時才帶，值限定 `AppSettings.ExecutionPolicies` 白名單。
+  - 腳本第一行會刪除自己（`ScriptStore.SelfDeleteLine`），沒啟動成功的由 `Launcher` 刪除，殘留的在 App 啟動時清掉。
+  - 新的啟動方式也要走 `LaunchPlan.Script`，不要自己組 `-Command` 字串。
 
 ### 2.3 由設定值組出路徑
 
@@ -59,7 +64,7 @@ UI 層（例如 `AddItemDialog`）可以提早顯示錯誤，但**不能只做�
 
 - DevDock 不儲存、不傳遞密碼、token、API key。腳本需要時讓腳本自己讀環境變數或 Windows Credential Manager。
 - log 不得寫入機密。新增 log 前想一下：這個值可能是 token 嗎？
-- `-EncodedCommand` 的內容在 log 中要遮罩（`Launcher.MaskEncoded`）。
+- log 只記 `DisplayCommand` 與啟動參數，不記暫存腳本的完整內容。
 - 背景腳本的輸出會寫進 log：設計腳本時不要印出連線字串或 token。
 
 ### 2.6 寫回設定檔
@@ -114,7 +119,7 @@ commit 前逐項確認，不適用的跳過：
 |---|---|---|---|
 | SEC-01 | 高 | `url` 未限制協定 | ✅ 已修：`UrlPolicy`；`http`/`https` 加白名單（預設 `obsidian`），危險協定一律拒絕 |
 | SEC-02 | 中 | 參數名稱、compose 動作、批次檔參數 | ✅ 已修：參數名稱格式、compose 白名單、`.bat` 拒絕 cmd 特殊字元 |
-| SEC-03 | 中 | `-ExecutionPolicy Bypass -EncodedCommand` 易觸發 EDR | ⏳ 待修，見第 5 節 |
+| SEC-03 | 中 | `-ExecutionPolicy Bypass -EncodedCommand` 易觸發 EDR | ✅ 已修：改用暫存 `.ps1` 加 `-File`，執行原則預設沿用系統設定、可由 `settings.executionPolicy` 指定；團隊設定包的信任確認仍待 v3（見第 5 節） |
 | SEC-04 | 中 | `typeMap` 路徑遍歷 | ✅ 已修：`PathSafety.IsSafeFolderName` 加 `IsUnder` 最後防線 |
 | SEC-05 | 中 | log 留存參數與腳本輸出 | ⏳ 延後到 v3 |
 | SEC-06 | 低 | 下載整理未排除符號連結 | ✅ 已修 |
@@ -126,7 +131,6 @@ commit 前逐項確認，不適用的跳過：
 
 | 時機 | 項目 | 做法 |
 |---|---|---|
-| 在公司電腦日常使用前 | SEC-03 | 啟動腳本寫到使用者暫存目錄的 `.ps1`，改用 `-File` 執行，拿掉 `-EncodedCommand`；`ExecutionPolicy` 改為可設定（預設不強制 `Bypass`） |
 | v3 團隊設定包之前 | 信任確認機制 | 匯入或更新設定包時，列出新增或變更的 `command`、`args`、`path`、`tools`，使用者確認後才生效 |
 | v3 團隊設定包之前 | SEC-05 | `ParamConfig` 加 `sensitive: true`，log 與預覽中遮罩該值；背景腳本輸出改為可設定是否寫入 log |
 | repo 轉公開前 | SEC-08、文件脫敏 | Edge 參數加 `--`、驗證 profile 名稱；清掉文件中的本機路徑與內部系統名稱 |

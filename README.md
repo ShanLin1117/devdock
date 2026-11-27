@@ -152,12 +152,15 @@ Get-StartApps | Where-Object Name -match 'Claude|Terminal'
 
 `url` 項目只允許 `http`、`https`，以及 `settings.allowedUrlSchemes` 列出的協定（預設 `obsidian`）；`file:`、UNC 網路路徑與已知危險協定一律不開啟。開發規則見[資安開發準則](docs/security-guidelines.md)。
 
+終端機、腳本、Spring Boot、compose、ssh 項目會先在 `%LOCALAPPDATA%\DevDock\run` 產生暫存 `.ps1`，再以 `pwsh -File` 執行，腳本啟動後會自己刪除；不使用 `-EncodedCommand`，也不強制 `-ExecutionPolicy Bypass`。如果公司政策擋掉這些腳本，可以在設定檔加上 `settings.executionPolicy`（例如 `RemoteSigned`）。
+
 ## 檔案位置
 
 | 用途 | 位置 |
 |---|---|
 | 設定檔 | `%APPDATA%\DevDock\config.yaml` |
 | log | `%LOCALAPPDATA%\DevDock\logs\devdock-yyyyMMdd.log`（單檔上限 10 MB，最多保留 14 個檔，舊檔自動刪除） |
+| 暫存啟動腳本 | `%LOCALAPPDATA%\DevDock\run\devdock-*.ps1`（啟動後自動刪除） |
 | 說明文件 | `%LOCALAPPDATA%\DevDock\help\`（開啟說明時產生的 HTML，可隨時刪除） |
 | 開機自動啟動 | `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` 的 `DevDock` 值 |
 

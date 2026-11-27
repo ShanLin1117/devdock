@@ -226,6 +226,145 @@ public class SecurityTests
         Assert.Equal(@"D:\Downloads\Organized\2026-11-27\exe", dir);
     }
 
+    // ── SEC-03 啟動方式與執行原則 ───────────────────────────
+
+    private static ItemConfig TerminalItem(string dir) =>
+        new() { Name = "t", Type = ItemTypes.Terminal, WorkingDir = dir, Command = "java -version" };
+
+    [Fact]
+    public void Terminal_runs_script_file_instead_of_encoded_command()
+    {
+        using var temp = new TempDirectory();
+        var context = Context() with { ScriptDirectory = temp.Combine("run") };
+
+        var plan = LaunchPlanner.Build(TerminalItem(temp.Path), new Dictionary<string, string>(), context);
+
+        Assert.DoesNotContain("-EncodedCommand", plan.Arguments);
+        Assert.DoesNotContain("-ExecutionPolicy", plan.Arguments);
+        Assert.DoesNotContain("Bypass", plan.Arguments);
+        Assert.NotNull(plan.Script);
+        Assert.Equal("-File", plan.Arguments[^2]);
+        Assert.Equal(plan.Script.Path, plan.Arguments[^1]);
+        Assert.StartsWith(temp.Combine("run") + "\\devdock-", plan.Script.Path);
+        Assert.EndsWith(".ps1", plan.Script.Path);
+    }
+
+    [Fact]
+    public void Hidden_script_also_uses_script_file()
+    {
+        using var temp = new TempDirectory();
+        var script = temp.CreateFile("run.ps1");
+        var item = new ItemConfig { Name = "x", Type = ItemTypes.Script, Path = script, Terminal = false };
+
+        var plan = LaunchPlanner.Build(item, new Dictionary<string, string>(), Context());
+
+        Assert.DoesNotContain("-EncodedCommand", plan.Arguments);
+        Assert.Equal(new[] { "-NoProfile", "-NonInteractive", "-File", plan.Script!.Path }, plan.Arguments);
+    }
+
+    [Fact]
+    public void Script_deletes_itself_first()
+    {
+        using var temp = new TempDirectory();
+
+        var plan = LaunchPlanner.Build(TerminalItem(temp.Path), new Dictionary<string, string>(), Context());
+
+        Assert.StartsWith(ScriptStore.SelfDeleteLine + "\n", plan.Script!.Content);
+    }
+
+    [Fact]
+    public void Each_launch_gets_a_new_script_path()
+    {
+        using var temp = new TempDirectory();
+        var item = TerminalItem(temp.Path);
+
+        var first = LaunchPlanner.Build(item, new Dictionary<string, string>(), Context());
+        var second = LaunchPlanner.Build(item, new Dictionary<string, string>(), Context());
+
+        Assert.NotEqual(first.Script!.Path, second.Script!.Path);
+    }
+
+    [Fact]
+    public void Configured_execution_policy_is_passed_before_file()
+    {
+        using var temp = new TempDirectory();
+        var context = Context(new AppSettings { ExecutionPolicy = "RemoteSigned" });
+
+        var plan = LaunchPlanner.Build(TerminalItem(temp.Path), new Dictionary<string, string>(), context);
+
+        var args = plan.Arguments.ToList();
+        var index = args.IndexOf("-ExecutionPolicy");
+        Assert.True(index >= 0);
+        Assert.Equal("RemoteSigned", args[index + 1]);
+        Assert.True(index < args.IndexOf("-File"));
+    }
+
+    [Fact]
+    public void Windows_powershell_script_follows_execution_policy_setting()
+    {
+        var command = LaunchPlanner.BuildScriptCommand(@"C:\a.ps1", "powershell", Array.Empty<ParamConfig>(), new Dictionary<string, string>(), null, "Bypass");
+
+        Assert.Equal(@"& powershell.exe -NoProfile -ExecutionPolicy Bypass -File 'C:\a.ps1'", command);
+    }
+
+    [Theory]
+    [InlineData("bypass", true)]
+    [InlineData("AllSigned", true)]
+    [InlineData("Bypass; calc", false)]
+    [InlineData("Restricted", false)]
+    public void Execution_policy_setting_is_whitelisted(string policy, bool kept)
+    {
+        var yaml = $$"""
+            settings:
+              executionPolicy: '{{policy}}'
+            """;
+
+        var result = ConfigLoader.Parse(yaml);
+
+        Assert.Equal(kept ? policy : null, result.Config!.Settings.ExecutionPolicy);
+        Assert.Equal(!kept, result.Warnings.Any(w => w.Contains("executionPolicy")));
+    }
+
+    [Fact]
+    public void Launch_rechecks_execution_policy()
+    {
+        using var temp = new TempDirectory();
+        var context = Context(new AppSettings { ExecutionPolicy = "Bypass -Command calc" });
+
+        Assert.Throws<LaunchException>(() => LaunchPlanner.Build(TerminalItem(temp.Path), new Dictionary<string, string>(), context));
+    }
+
+    [Fact]
+    public void Script_store_writes_utf8_with_bom()
+    {
+        using var temp = new TempDirectory();
+        var path = ScriptStore.NewPath(temp.Combine("run"));
+
+        ScriptStore.Write(new ScriptFile(path, "Write-Host '中文'"));
+
+        var bytes = File.ReadAllBytes(path);
+        Assert.Equal(new byte[] { 0xEF, 0xBB, 0xBF }, bytes.Take(3));
+        Assert.Equal("Write-Host '中文'", File.ReadAllText(path));
+    }
+
+    [Fact]
+    public void Script_store_cleanup_only_removes_old_devdock_scripts()
+    {
+        using var temp = new TempDirectory();
+        var old = temp.CreateFile("devdock-old.ps1");
+        var fresh = temp.CreateFile("devdock-new.ps1");
+        var other = temp.CreateFile("user-script.ps1");
+        File.SetLastWriteTimeUtc(old, DateTime.UtcNow.AddHours(-2));
+        File.SetLastWriteTimeUtc(other, DateTime.UtcNow.AddHours(-2));
+
+        var deleted = ScriptStore.Cleanup(temp.Path, TimeSpan.FromHours(1));
+
+        Assert.Equal(1, deleted);
+        Assert.False(File.Exists(old));
+        Assert.True(File.Exists(fresh));
+        Assert.True(File.Exists(other));
+    }
+
     // ── SEC-06 符號連結 ─────────────────────────────────────
 
     [Fact]

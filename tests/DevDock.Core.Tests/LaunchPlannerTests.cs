@@ -1,4 +1,3 @@
-using System.Text;
 using DevDock.Core.Configuration;
 using DevDock.Core.Jdk;
 using DevDock.Core.Launching;
@@ -15,11 +14,11 @@ public class LaunchPlannerTests
             jdks ?? new Dictionary<int, JdkInfo>(),
             settings ?? new AppSettings());
 
+    /// <summary>取出 pwsh -File 要執行的腳本內容。</summary>
     private static string DecodeScript(LaunchPlan plan)
     {
-        var index = plan.Arguments.ToList().IndexOf("-EncodedCommand");
-        Assert.True(index >= 0, "沒有 -EncodedCommand 參數");
-        return Encoding.Unicode.GetString(Convert.FromBase64String(plan.Arguments[index + 1]));
+        Assert.NotNull(plan.Script);
+        return plan.Script.Content;
     }
 
     // ── 腳本參數 ───────────────────────────────────────────
@@ -90,7 +89,7 @@ public class LaunchPlannerTests
     {
         var command = LaunchPlanner.BuildScriptCommand(@"C:\a.ps1", "powershell", Array.Empty<ParamConfig>(), NoValues, "-Verbose");
 
-        Assert.Equal(@"& powershell.exe -NoProfile -ExecutionPolicy Bypass -File 'C:\a.ps1' -Verbose", command);
+        Assert.Equal(@"& powershell.exe -NoProfile -File 'C:\a.ps1' -Verbose", command);
     }
 
     [Theory]

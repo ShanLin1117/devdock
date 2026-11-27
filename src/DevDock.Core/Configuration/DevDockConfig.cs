@@ -42,6 +42,16 @@ public sealed class AppSettings
     /// file:、UNC 路徑與已知危險協定一律不允許，寫在這裡也無效。
     /// </summary>
     public List<string> AllowedUrlSchemes { get; set; } = new() { "obsidian" };
+
+    /// <summary>
+    /// 執行 PowerShell 時帶的 -ExecutionPolicy；沒填時沿用系統設定（建議）。
+    /// 公司以群組原則設定 MachinePolicy／UserPolicy 時，這裡的值不會生效。
+    /// </summary>
+    public string? ExecutionPolicy { get; set; }
+
+    /// <summary>executionPolicy 可用的值。</summary>
+    public static readonly IReadOnlySet<string> ExecutionPolicies =
+        new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "RemoteSigned", "AllSigned", "Bypass", "Unrestricted" };
 }
 
 public sealed class ToolPathsConfig

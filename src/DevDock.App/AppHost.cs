@@ -83,6 +83,9 @@ internal sealed class AppHost : IShellActions, IDisposable
 
         NotifyIfUpgraded();
 
+        // 啟動腳本平常會自己刪除；pwsh 沒啟動成功等情況留下的舊檔在這裡清掉
+        ScriptStore.Cleanup(ScriptStore.DefaultDirectory, TimeSpan.FromHours(1));
+
         if (created)
         {
             Notify("歡迎使用 DevDock", "已建立範例設定檔。可以把程式或資料夾拖進視窗來新增項目。", NotificationIcon.Info);

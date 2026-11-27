@@ -79,6 +79,13 @@ public static partial class ConfigLoader
     {
         config.Settings ??= new AppSettings();
         config.Settings.AllowedUrlSchemes ??= new List<string>();
+        if (!string.IsNullOrWhiteSpace(config.Settings.ExecutionPolicy)
+            && !AppSettings.ExecutionPolicies.Contains(config.Settings.ExecutionPolicy))
+        {
+            // 值會拼進 PowerShell 指令，只接受固定清單（SEC-03）
+            warnings.Add($"settings.executionPolicy 不支援「{config.Settings.ExecutionPolicy}」，改用系統預設。");
+            config.Settings.ExecutionPolicy = null;
+        }
         config.Tools ??= new ToolPathsConfig();
         config.Jdks ??= new Dictionary<string, string>();
         config.CommonPorts ??= new List<int>();
