@@ -6,6 +6,21 @@ DevDock 每個版本的變更。格式參考 [Keep a Changelog](https://keepacha
 - **次版號**（x.1.x）：新增功能，舊設定檔可以直接沿用。
 - **修訂號**（x.x.1）：修正問題。
 
+## [0.3.1] - 2026-11-27
+
+### 安全性
+
+- 終端機、腳本、Spring Boot、compose、ssh 改用暫存 `.ps1` 加 `-File` 啟動，不再使用 `-EncodedCommand`，降低被公司防毒或 EDR 攔截、告警的機會
+- 不再固定帶 `-ExecutionPolicy Bypass`，改為沿用系統的執行原則
+
+### 新增
+
+- 設定檔 `settings.executionPolicy`：公司政策擋掉啟動腳本時，可以指定執行原則（RemoteSigned、AllSigned、Bypass、Unrestricted）
+
+### 變更
+
+- 從網路下載的 `.ps1` 可能被系統的 RemoteSigned 原則擋下；遇到時對檔案執行 `Unblock-File`，或設定 `executionPolicy`
+
 ## [0.3.0] - 2026-11-27
 
 ### 新增
