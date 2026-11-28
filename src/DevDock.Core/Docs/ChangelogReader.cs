@@ -17,7 +17,8 @@ public static class ChangelogReader
 
         void Flush()
         {
-            if (version is not null)
+            // [Unreleased] 是還沒發佈的變更，不算一個版本
+            if (version is not null && !version.Equals("Unreleased", StringComparison.OrdinalIgnoreCase))
             {
                 result.Add(new ChangelogEntry(version, date, lines.ToList()));
             }

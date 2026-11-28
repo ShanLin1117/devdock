@@ -199,6 +199,7 @@ devdock/
 ├── tests/DevDock.Core.Tests/  # xUnit 單元測試
 ├── specs/mvp/                 # 需求規格
 ├── docs/roadmap.md            # 後期目標
+├── tools/generate-icon.ps1    # 產生 App 圖示（src/DevDock.App/Assets/devdock.ico）
 └── config.example.yaml        # 設定檔範例（同時內嵌為第一次啟動的範本）
 ```
 

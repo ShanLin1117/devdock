@@ -10,17 +10,36 @@
 
             <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
 
-            <!-- 視窗圖示：藍底白字 D，和系統匣圖示一致 -->
+            <!-- DevDock 圖示「Dock」：底座上排著工具，中間黃色代表正在啟動。
+                 與 Assets/devdock.ico（tools/generate-icon.ps1）同一個設計，用在視窗、側欄與對話框 -->
             <DrawingImage x:Key="AppIcon">
                 <DrawingImage.Drawing>
                     <DrawingGroup>
-                        <GeometryDrawing Brush="#3B82F6">
+                        <GeometryDrawing Brush="#1D4ED8">
                             <GeometryDrawing.Geometry>
                                 <RectangleGeometry Rect="0,0,32,32" RadiusX="7" RadiusY="7" />
                             </GeometryDrawing.Geometry>
                         </GeometryDrawing>
-                        <GeometryDrawing Brush="White"
-                                         Geometry="M9,7 L16,7 C22,7 25,11 25,16 C25,21 22,25 16,25 L9,25 Z M13,11 L13,21 L16,21 C19.5,21 21,19 21,16 C21,13 19.5,11 16,11 Z" />
+                        <GeometryDrawing Brush="White">
+                            <GeometryDrawing.Geometry>
+                                <RectangleGeometry Rect="6,9,6,8" RadiusX="1.5" RadiusY="1.5" />
+                            </GeometryDrawing.Geometry>
+                        </GeometryDrawing>
+                        <GeometryDrawing Brush="#FBBF24">
+                            <GeometryDrawing.Geometry>
+                                <RectangleGeometry Rect="13,6,6,11" RadiusX="1.5" RadiusY="1.5" />
+                            </GeometryDrawing.Geometry>
+                        </GeometryDrawing>
+                        <GeometryDrawing Brush="White">
+                            <GeometryDrawing.Geometry>
+                                <RectangleGeometry Rect="20,9,6,8" RadiusX="1.5" RadiusY="1.5" />
+                            </GeometryDrawing.Geometry>
+                        </GeometryDrawing>
+                        <GeometryDrawing Brush="#EBFFFFFF">
+                            <GeometryDrawing.Geometry>
+                                <RectangleGeometry Rect="4,20,24,5" RadiusX="2.5" RadiusY="2.5" />
+                            </GeometryDrawing.Geometry>
+                        </GeometryDrawing>
                     </DrawingGroup>
                 </DrawingImage.Drawing>
             </DrawingImage>

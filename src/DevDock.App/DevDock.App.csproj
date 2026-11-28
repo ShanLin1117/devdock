@@ -7,7 +7,14 @@
     <AssemblyName>DevDock</AssemblyName>
     <RootNamespace>DevDock.App</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- exe 圖示；由 tools/generate-icon.ps1 產生 -->
+    <ApplicationIcon>Assets\devdock.ico</ApplicationIcon>
   </PropertyGroup>
+
+  <ItemGroup>
+    <!-- 系統匣圖示從這裡讀取 -->
+    <Resource Include="Assets\devdock.ico" />
+  </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\DevDock.Core\DevDock.Core.csproj" />

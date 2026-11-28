@@ -753,19 +753,30 @@ internal sealed class AppHost : IShellActions, IDisposable
             ToolTipText = "DevDock",
             ContextMenu = menu,
             NoLeftClickDelay = true,
-            IconSource = new GeneratedIconSource
-            {
-                Text = "D",
-                Foreground = Brushes.White,
-                Background = new SolidColorBrush(Color.FromRgb(0x3B, 0x82, 0xF6)),
-                FontWeight = FontWeights.Bold,
-                FontSize = 80,
-            },
+            Icon = LoadTrayIcon(),
         };
         _tray.TrayMouseDoubleClick += (_, _) => ToggleMainWindow();
         _tray.ForceCreate(false);
 
         UpdateOrganizerStatus();
+    }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern int GetSystemMetrics(int index);
+
+    private const int SmCxSmIcon = 49;
+
+    /// <summary>
+    /// 從內嵌的 devdock.ico 取出符合系統匣尺寸的圖示（依 DPI 為 16、20、24、32 px…），
+    /// 讓高 DPI 螢幕也是清楚的點陣圖，而不是放大的 16 px。
+    /// </summary>
+    private static System.Drawing.Icon LoadTrayIcon()
+    {
+        var size = Math.Max(16, GetSystemMetrics(SmCxSmIcon));
+        var resource = Application.GetResourceStream(new Uri("pack://application:,,,/Assets/devdock.ico"))
+            ?? throw new InvalidOperationException("找不到內建的 devdock.ico。");
+        using var stream = resource.Stream;
+        return new System.Drawing.Icon(stream, size, size);
     }
 
     private static MenuItem MenuItem(string header, Action action, bool bold = false)

@@ -70,6 +70,15 @@ public class DocsTests
     }
 
     [Fact]
+    public void Changelog_parser_skips_unreleased()
+    {
+        var entries = ChangelogReader.Parse("## [Unreleased]\n- 新圖示\n\n## [1.0.0] - 2026-12-01\n- A\n");
+
+        Assert.Equal("1.0.0", entries.Single().Version);
+        Assert.Equal(new[] { "・A" }, entries[0].Lines);
+    }
+
+    [Fact]
     public void Version_tracker_reports_upgrades_only()
     {
         using var temp = new TempDirectory();
