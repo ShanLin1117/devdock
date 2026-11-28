@@ -217,6 +217,7 @@ devdock/
 
 ## 文件
 
+- [使用手冊](docs/user-guide.md)（含畫面截圖，給第一次使用的人）
 - [項目類型說明](docs/item-types.md)
 - [MVP 需求規格](specs/mvp/requirements.md)
 - [更新紀錄](CHANGELOG.md)
