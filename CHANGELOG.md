@@ -6,7 +6,7 @@ DevDock 每個版本的變更。格式參考 [Keep a Changelog](https://keepacha
 - **次版號**（x.1.x）：新增功能，舊設定檔可以直接沿用。
 - **修訂號**（x.x.1）：修正問題。
 
-## [Unreleased]
+## [0.3.2] - 2026-11-28
 
 ### 變更
 
