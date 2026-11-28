@@ -366,7 +366,8 @@ internal sealed class AppHost : IShellActions, IDisposable
             // 先備份一份，萬一寫壞還能還原
             File.Copy(_paths.ConfigPath, _paths.ConfigPath + ".bak", overwrite: true);
             File.WriteAllText(_paths.ConfigPath, updated, new System.Text.UTF8Encoding(false));
-            Log.Information(logMessage);
+            // logMessage 含項目名稱，不能當成 message template
+            Log.Information("{Message}", logMessage);
 
             ReloadConfig();
             return null;
