@@ -17,6 +17,56 @@ public class DocsTests
     }
 
     [Fact]
+    public void User_guide_is_embedded_and_renders_with_links_to_html()
+    {
+        var html = HelpDocs.RenderHtml(HelpDocs.ReadMarkdown(HelpDocs.UserGuide), "手冊");
+
+        Assert.Contains("<h1", html);
+        Assert.Contains("href=\"item-types.html\"", html); // 文件之間的連結改指向 .html
+        Assert.DoesNotContain("item-types.md", html);
+        Assert.Contains("src=\"images/main-window.png\"", html);
+    }
+
+    [Fact]
+    public void Doc_links_only_rewrite_builtin_docs()
+    {
+        var html = HelpDocs.RenderHtml("[a](item-types.md#x) [b](other.md) [c](https://x.test/item-types.md)", "t");
+
+        Assert.Contains("href=\"item-types.html#x\"", html);
+        Assert.Contains("href=\"other.md\"", html);
+        Assert.Contains("href=\"https://x.test/item-types.md\"", html);
+    }
+
+    [Fact]
+    public void WriteHtml_writes_all_docs_and_every_referenced_image()
+    {
+        using var temp = new TempDirectory();
+
+        var path = HelpDocs.WriteHtml(temp.Path, HelpDocs.UserGuide);
+
+        Assert.Equal(Path.Combine(temp.Path, "user-guide.html"), path);
+        Assert.True(File.Exists(Path.Combine(temp.Path, "item-types.html")));
+        Assert.True(File.Exists(Path.Combine(temp.Path, "changelog.html")));
+
+        // 手冊裡每一張圖片都要真的被寫出來，否則使用者會看到破圖
+        var markdown = HelpDocs.ReadMarkdown(HelpDocs.UserGuide);
+        var images = System.Text.RegularExpressions.Regex.Matches(markdown, @"\]\((images/[^)]+)\)").Select(m => m.Groups[1].Value).ToList();
+        Assert.NotEmpty(images);
+        foreach (var image in images)
+        {
+            Assert.True(File.Exists(Path.Combine(temp.Path, image.Replace('/', Path.DirectorySeparatorChar))), image);
+        }
+    }
+
+    [Fact]
+    public void WriteHtml_rejects_unknown_doc()
+    {
+        using var temp = new TempDirectory();
+
+        Assert.Throws<ArgumentException>(() => HelpDocs.WriteHtml(temp.Path, "..\\evil"));
+    }
+
+    [Fact]
     public void Every_item_type_has_a_section()
     {
         var markdown = HelpDocs.ReadMarkdown(HelpDocs.ItemTypes);

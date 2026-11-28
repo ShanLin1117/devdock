@@ -65,7 +65,7 @@ try {
         throw "publish\ 出現預期外的檔案：$($extra.Name -join ', ')"
     }
 
-    # 5. 組出 zip 內容：exe、README、範例設定、更新紀錄、使用手冊
+    # 5. 組出 zip 內容：exe、README、範例設定、更新紀錄（使用手冊已內嵌在 exe 裡）
     $name = "DevDock-$version-win-x64"
     $stage = Join-Path ([System.IO.Path]::GetTempPath()) "$name-$([guid]::NewGuid().ToString('N'))"
     New-Item -ItemType Directory -Path $stage | Out-Null
@@ -74,14 +74,6 @@ try {
         foreach ($f in 'README.md', 'CHANGELOG.md', 'config.example.yaml') {
             Copy-Item (Join-Path $root $f) $stage
         }
-
-        # 使用手冊：README 與手冊內的相對連結要在 zip 內仍然有效，所以維持 docs\ 結構
-        $stageDocs = Join-Path $stage 'docs'
-        New-Item -ItemType Directory -Path $stageDocs | Out-Null
-        foreach ($f in 'user-guide.md', 'item-types.md') {
-            Copy-Item (Join-Path $root "docs\$f") $stageDocs
-        }
-        Copy-Item (Join-Path $root 'docs\images') $stageDocs -Recurse
 
         New-Item -ItemType Directory -Path $distDir -Force | Out-Null
         $zip = Join-Path $distDir "$name.zip"

@@ -7,18 +7,27 @@ using Markdig.Extensions.AutoIdentifiers;
 namespace DevDock.Core.Docs;
 
 /// <summary>
-/// 內嵌在 exe 裡的說明文件（docs/item-types.md、CHANGELOG.md），轉成 HTML 後用瀏覽器開啟。
+/// 內嵌在 exe 裡的說明文件（docs/user-guide.md、docs/item-types.md、CHANGELOG.md）與截圖，轉成 HTML 後用瀏覽器開啟。
 /// </summary>
 public static class HelpDocs
 {
     public const string ItemTypes = "item-types";
+    public const string UserGuide = "user-guide";
     public const string Changelog = "changelog";
+
+    private const string ImageResourcePrefix = "DevDock.docs.images.";
 
     private static readonly Dictionary<string, string> Titles = new()
     {
         [ItemTypes] = "DevDock 項目類型說明",
+        [UserGuide] = "DevDock 使用手冊",
         [Changelog] = "DevDock 更新紀錄",
     };
+
+    // 文件之間的連結在 md 裡寫 .md（GitHub 與 zip 內可點），轉成 HTML 時改指向同資料夾的 .html。
+    // 只處理這兩份內建文件，其他連結一律不動。
+    private static readonly System.Text.RegularExpressions.Regex DocLink =
+        new(@"\]\((item-types|user-guide)\.md(#[^)\s]*)?\)", System.Text.RegularExpressions.RegexOptions.Compiled);
 
     // 文件是自己寫的，仍關閉原始 HTML，避免日後內容被當成網頁程式執行
     private static readonly MarkdownPipeline Pipeline = new MarkdownPipelineBuilder()
@@ -45,7 +54,7 @@ public static class HelpDocs
     /// </summary>
     public static string RenderHtml(string markdown, string title, string? scrollToType = null)
     {
-        var body = Markdown.ToHtml(markdown, Pipeline);
+        var body = Markdown.ToHtml(DocLink.Replace(markdown, "]($1.html$2)"), Pipeline);
 
         var script = "";
         if (!string.IsNullOrWhiteSpace(scrollToType))
@@ -86,6 +95,7 @@ public static class HelpDocs
               blockquote { margin: 12px 0; padding: 8px 14px; background: #eff6ff; border-left: 4px solid #93c5fd; color: #374151; }
               blockquote p { margin: 0; }
               a { color: #2563eb; }
+              img { max-width: 100%; height: auto; border: 1px solid #e5e7eb; border-radius: 8px; margin: 8px 0; }
               hr { border: none; border-top: 1px solid #e5e7eb; margin: 32px 0; }
             </style>
             </head>
@@ -99,12 +109,42 @@ public static class HelpDocs
             """;
     }
 
-    /// <summary>把文件轉成 HTML 寫到 directory，回傳檔案路徑。</summary>
+    /// <summary>
+    /// 把內建文件與截圖寫到 directory，回傳 name 對應的 HTML 路徑。
+    /// 一次寫出全部文件，文件之間的連結與圖片才找得到；scrollToType 只套用在 name 這一份。
+    /// </summary>
     public static string WriteHtml(string directory, string name, string? scrollToType = null)
     {
+        if (!Titles.ContainsKey(name))
+        {
+            throw new ArgumentException($"沒有這份文件：{name}", nameof(name));
+        }
+
         Directory.CreateDirectory(directory);
-        var path = Path.Combine(directory, name + ".html");
-        File.WriteAllText(path, RenderHtml(ReadMarkdown(name), Titles[name], scrollToType), new System.Text.UTF8Encoding(false));
-        return path;
+        var utf8 = new System.Text.UTF8Encoding(false);
+
+        foreach (var doc in Titles.Keys)
+        {
+            var scroll = doc == name ? scrollToType : null;
+            File.WriteAllText(Path.Combine(directory, doc + ".html"), RenderHtml(ReadMarkdown(doc), Titles[doc], scroll), utf8);
+        }
+
+        WriteImages(Path.Combine(directory, "images"));
+        return Path.Combine(directory, name + ".html");
+    }
+
+    private static void WriteImages(string directory)
+    {
+        var assembly = Assembly.GetExecutingAssembly();
+        Directory.CreateDirectory(directory);
+
+        foreach (var resource in assembly.GetManifestResourceNames().Where(n => n.StartsWith(ImageResourcePrefix, StringComparison.Ordinal)))
+        {
+            // 檔名來自內嵌資源（建置時固定），不接受外部輸入
+            var fileName = resource[ImageResourcePrefix.Length..];
+            using var source = assembly.GetManifestResourceStream(resource)!;
+            using var target = File.Create(Path.Combine(directory, fileName));
+            source.CopyTo(target);
+        }
     }
 }

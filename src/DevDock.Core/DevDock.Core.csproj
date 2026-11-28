@@ -16,6 +16,8 @@
     <EmbeddedResource Include="..\..\config.example.yaml" LogicalName="DevDock.config.example.yaml" />
     <!-- App 內的「?」說明與「關於」更新紀錄 -->
     <EmbeddedResource Include="..\..\docs\item-types.md" LogicalName="DevDock.docs.item-types.md" />
+    <EmbeddedResource Include="..\..\docs\user-guide.md" LogicalName="DevDock.docs.user-guide.md" />
+    <EmbeddedResource Include="..\..\docs\images\*.png" LogicalName="DevDock.docs.images.%(Filename)%(Extension)" />
     <EmbeddedResource Include="..\..\CHANGELOG.md" LogicalName="DevDock.docs.changelog.md" />
   </ItemGroup>
 

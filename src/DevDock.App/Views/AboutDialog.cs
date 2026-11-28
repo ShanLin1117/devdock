@@ -10,7 +10,7 @@ namespace DevDock.App.Views;
 /// </summary>
 internal sealed class AboutDialog : Window
 {
-    public AboutDialog(string version, ChangelogEntry? current, Action openChangelog, Action openHelp)
+    public AboutDialog(string version, ChangelogEntry? current, Action openChangelog, Action openHelp, Action openUserGuide)
     {
         Title = "關於 DevDock";
         Icon = (ImageSource)Application.Current.FindResource("AppIcon");
@@ -55,6 +55,7 @@ internal sealed class AboutDialog : Window
         root.Children.Add(notes);
 
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 16, 0, 0) };
+        buttons.Children.Add(MakeButton("使用手冊", "BaseButton", () => openUserGuide()));
         buttons.Children.Add(MakeButton("完整更新紀錄", "BaseButton", () => openChangelog()));
         buttons.Children.Add(MakeButton("項目類型說明", "BaseButton", () => openHelp()));
         var close = MakeButton("關閉", "PrimaryButton", Close);

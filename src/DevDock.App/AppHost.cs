@@ -203,6 +203,8 @@ internal sealed class AppHost : IShellActions, IDisposable
 
     public void OpenHelp(string? type) => OpenDoc(HelpDocs.ItemTypes, type);
 
+    public void OpenUserGuide() => OpenDoc(HelpDocs.UserGuide);
+
     private void OpenDoc(string name, string? scrollToType = null)
     {
         try
@@ -232,7 +234,7 @@ internal sealed class AppHost : IShellActions, IDisposable
 
     public void ShowAbout()
     {
-        var dialog = new AboutDialog(CurrentVersion, CurrentChangelog(), () => OpenDoc(HelpDocs.Changelog), () => OpenHelp(null))
+        var dialog = new AboutDialog(CurrentVersion, CurrentChangelog(), () => OpenDoc(HelpDocs.Changelog), () => OpenHelp(null), OpenUserGuide)
         {
             Owner = _window is { IsVisible: true } ? _window : null,
         };
@@ -745,6 +747,7 @@ internal sealed class AppHost : IShellActions, IDisposable
         menu.Items.Add(MenuItem("開啟設定檔", OpenConfigFile));
         menu.Items.Add(MenuItem("重新載入設定", ReloadConfig));
         menu.Items.Add(MenuItem("開啟 log 資料夾", OpenLogFolder));
+        menu.Items.Add(MenuItem("使用手冊", OpenUserGuide));
         menu.Items.Add(MenuItem("關於 DevDock", ShowAbout));
         menu.Items.Add(new Separator());
         menu.Items.Add(MenuItem("結束", Exit));
