@@ -1,4 +1,4 @@
-using System.Text;
+﻿using System.Text;
 using DevDock.Core.Configuration;
 using DevDock.Core.Jdk;
 using DevDock.Core.Security;
@@ -222,14 +222,17 @@ public static class LaunchPlanner
 
         var shell = ResolveShell(item);
         var command = BuildScriptCommand(path, shell, item.Params, values, item.Args, context.Settings.ExecutionPolicy);
+        // 預覽與 log 用的版本：sensitive 參數換成 ***（SEC-05）
+        var display = BuildScriptCommand(path, shell, item.Params, values, item.Args, context.Settings.ExecutionPolicy, maskSensitive: true);
         var workingDir = item.WorkingDir ?? Path.GetDirectoryName(path)!;
 
         var script = new StringBuilder();
         script.AppendLine(command);
 
-        return item.Terminal
-            ? InTerminal(item.Name, workingDir, script.ToString(), command, context)
-            : Hidden(workingDir, script.ToString(), command, context);
+        var plan = item.Terminal
+            ? InTerminal(item.Name, workingDir, script.ToString(), display, context)
+            : Hidden(workingDir, script.ToString(), display, context);
+        return plan with { SensitiveValues = SensitiveValuesOf(item.Params, values) };
     }
 
     /// <summary>
@@ -241,7 +244,8 @@ public static class LaunchPlanner
         IReadOnlyList<ParamConfig> parameters,
         IReadOnlyDictionary<string, string> values,
         string? rawArgs,
-        string? executionPolicy = null)
+        string? executionPolicy = null,
+        bool maskSensitive = false)
     {
         var parts = new List<string>();
 
@@ -253,7 +257,7 @@ public static class LaunchPlanner
                 parts.AddRange(ExecutionPolicyArgs(executionPolicy));
                 parts.Add("-File");
                 parts.Add(Quoting.PowerShell(path));
-                parts.AddRange(PowerShellParams(parameters, values));
+                parts.AddRange(PowerShellParams(parameters, values, maskSensitive));
                 break;
 
             case "cmd":
@@ -278,7 +282,7 @@ public static class LaunchPlanner
                             throw new LaunchException($"「{param.Label ?? param.Name}」含有批次檔不安全的字元（& | < > ^ % ! \" 或換行），請移除後再執行。");
                         }
 
-                        parts.Add(Quoting.PowerShell(value));
+                        parts.Add(maskSensitive && param.Sensitive ? LaunchPlan.Mask : Quoting.PowerShell(value));
                     }
                 }
 
@@ -287,7 +291,7 @@ public static class LaunchPlanner
             default:
                 parts.Add("&");
                 parts.Add(Quoting.PowerShell(path));
-                parts.AddRange(PowerShellParams(parameters, values));
+                parts.AddRange(PowerShellParams(parameters, values, maskSensitive));
                 break;
         }
 
@@ -299,7 +303,7 @@ public static class LaunchPlanner
         return string.Join(' ', parts);
     }
 
-    private static IEnumerable<string> PowerShellParams(IReadOnlyList<ParamConfig> parameters, IReadOnlyDictionary<string, string> values)
+    private static IEnumerable<string> PowerShellParams(IReadOnlyList<ParamConfig> parameters, IReadOnlyDictionary<string, string> values, bool maskSensitive)
     {
         foreach (var param in parameters)
         {
@@ -314,10 +318,18 @@ public static class LaunchPlanner
             else if (!string.IsNullOrEmpty(value))
             {
                 yield return "-" + param.Name;
-                yield return Quoting.PowerShell(value);
+                yield return maskSensitive && param.Sensitive ? LaunchPlan.Mask : Quoting.PowerShell(value);
             }
         }
     }
+
+    /// <summary>這次填入的 sensitive 參數值（空值不算）。</summary>
+    private static IReadOnlyList<string> SensitiveValuesOf(IReadOnlyList<ParamConfig> parameters, IReadOnlyDictionary<string, string> values) =>
+        parameters
+            .Where(p => p.Sensitive && !IsSwitch(p))
+            .Select(p => ValueOf(p, values))
+            .Where(v => v.Length > 0)
+            .ToList();
 
     /// <summary>
     /// 檢查必填參數；回傳第一個錯誤訊息，沒有問題則回傳 null。
@@ -639,6 +651,7 @@ public static class LaunchPlanner
             WorkingDirectory = workingDir,
             RunHidden = true,
             DisplayCommand = display,
+            LogOutput = context.Settings.LogScriptOutput,
             Script = scriptFile,
         };
     }

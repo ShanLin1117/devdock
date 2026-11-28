@@ -65,7 +65,13 @@ UI 層（例如 `AddItemDialog`）可以提早顯示錯誤，但**不能只做�
 - DevDock 不儲存、不傳遞密碼、token、API key。腳本需要時讓腳本自己讀環境變數或 Windows Credential Manager。
 - log 不得寫入機密。新增 log 前想一下：這個值可能是 token 嗎？
 - log 只記 `DisplayCommand` 與啟動參數，不記暫存腳本的完整內容。
-- 背景腳本的輸出會寫進 log：設計腳本時不要印出連線字串或 token。
+- 使用者在表單輸入的機密，參數要標 `sensitive: true`（SEC-05）：
+  - 表單用 `PasswordBox`；`DisplayCommand`（預覽與 log）用 `BuildScriptCommand(..., maskSensitive: true)` 產生，值顯示成 `***`。
+  - 實際的值只進暫存腳本，不放進 `LaunchPlan.Arguments`，因為啟動參數會寫進 log。
+  - 背景輸出寫 log 或顯示通知前一律經過 `LaunchPlan.MaskSensitive`；是否寫 log 由 `settings.logScriptOutput` 決定。
+  - `sensitive` 只能用在 `text`，而且不能有 `default`，`ConfigLoader` 會拒絕。
+  - 新的參數來源（例如新的項目類型）要把 sensitive 值放進 `LaunchPlan.SensitiveValues`。
+- Serilog 的 message template 只放固定字串，變數一律用 `{Name}` 帶入，不要把組好的字串當 template。
 
 ### 2.6 寫回設定檔
 
@@ -97,7 +103,15 @@ UI 層（例如 `AddItemDialog`）可以提早顯示錯誤，但**不能只做�
 
 - 發佈前先清空 `publish/`，避免殘留 `.pdb`（含本機路徑）或舊檔。
 - `win-x64.pubxml` 維持 `DebugType=none`。
-- repo 轉公開前：檢查文件與範例設定中的本機路徑、內部系統名稱。
+- `Directory.Build.props` 在 Release 以 `PathMap` 把 repo 路徑換成 `/_/`，否則組件內記錄的 pdb 路徑會洩漏開發機目錄（SEC-09）。
+- 發佈後檢查 exe 中沒有本機路徑或內部名稱：
+
+  ```powershell
+  $t = [Text.Encoding]::UTF8.GetString([IO.File]::ReadAllBytes('publish\DevDock.exe')); 'D:\', 'Users\' | % { "$_ : $([regex]::Matches($t, [regex]::Escape($_)).Count)" }
+  ```
+
+- 內嵌進 exe 的文件（`config.example.yaml`、`docs/item-types.md`、`CHANGELOG.md`）只用通用範例名稱，不寫客戶、專案或內部系統名稱。
+- repo 轉公開前：再檢查其他文件與規格中的本機路徑、內部系統名稱。
 
 ## 3. 新功能檢查清單
 
@@ -108,7 +122,7 @@ commit 前逐項確認，不適用的跳過：
 - [ ] 組指令：字串值都經過 `Quoting`？結構性的值有格式或白名單？
 - [ ] 檔案操作：路徑經過 `PathSafety`？有排除符號連結？
 - [ ] 拖放或匯入：產生的項目和手寫設定走相同的驗證？
-- [ ] log：會不會寫入機密或使用者輸入的完整內容？
+- [ ] log：會不會寫入機密或使用者輸入的完整內容？使用者輸入的機密有沒有走 `sensitive` 遮罩？
 - [ ] 有對應的測試放在 `tests/DevDock.Core.Tests/SecurityTests.cs`（正常值通過、惡意值被擋）
 
 ## 4. 修補紀錄
@@ -121,16 +135,15 @@ commit 前逐項確認，不適用的跳過：
 | SEC-02 | 中 | 參數名稱、compose 動作、批次檔參數 | ✅ 已修：參數名稱格式、compose 白名單、`.bat` 拒絕 cmd 特殊字元 |
 | SEC-03 | 中 | `-ExecutionPolicy Bypass -EncodedCommand` 易觸發 EDR | ✅ 已修：改用暫存 `.ps1` 加 `-File`，執行原則預設沿用系統設定、可由 `settings.executionPolicy` 指定；團隊設定包的信任確認仍待 v3（見第 5 節） |
 | SEC-04 | 中 | `typeMap` 路徑遍歷 | ✅ 已修：`PathSafety.IsSafeFolderName` 加 `IsUnder` 最後防線 |
-| SEC-05 | 中 | log 留存參數與腳本輸出 | ⏳ 延後到 v3 |
+| SEC-05 | 中 | log 留存參數與腳本輸出 | ✅ 已修（0.3.3）：`sensitive` 參數在預覽、log、背景輸出中遮罩；`settings.logScriptOutput` 可關閉輸出記錄 |
 | SEC-06 | 低 | 下載整理未排除符號連結 | ✅ 已修 |
 | SEC-07 | 低 | 未使用的 `AllowUnsafeBlocks` | ✅ 已移除 |
 | SEC-08 | 低 | Edge 參數未以 `--` 分隔、profile 未驗證 | ⏳ 延後；SEC-01 後網址必定以協定開頭，不會被當成旗標 |
-| SEC-09 | 低 | `publish/` 殘留 pdb、文件含本機路徑 | ✅ pdb 已清；文件脫敏延後到轉公開前 |
+| SEC-09 | 低 | `publish/` 殘留 pdb、文件含本機路徑 | ✅ pdb 已清；0.3.3 起以 `PathMap` 移除 exe 內的 pdb 路徑、內嵌文件改用通用名稱；其餘文件脫敏延後到轉公開前 |
 
 ## 5. 待處理項目與時機
 
 | 時機 | 項目 | 做法 |
 |---|---|---|
 | v3 團隊設定包之前 | 信任確認機制 | 匯入或更新設定包時，列出新增或變更的 `command`、`args`、`path`、`tools`，使用者確認後才生效 |
-| v3 團隊設定包之前 | SEC-05 | `ParamConfig` 加 `sensitive: true`，log 與預覽中遮罩該值；背景腳本輸出改為可設定是否寫入 log |
 | repo 轉公開前 | SEC-08、文件脫敏 | Edge 參數加 `--`、驗證 profile 名稱；清掉文件中的本機路徑與內部系統名稱 |

@@ -154,6 +154,8 @@ Get-StartApps | Where-Object Name -match 'Claude|Terminal'
 
 終端機、腳本、Spring Boot、compose、ssh 項目會先在 `%LOCALAPPDATA%\DevDock\run` 產生暫存 `.ps1`，再以 `pwsh -File` 執行，腳本啟動後會自己刪除；不使用 `-EncodedCommand`，也不強制 `-ExecutionPolicy Bypass`。如果公司政策擋掉這些腳本，可以在設定檔加上 `settings.executionPolicy`（例如 `RemoteSigned`）。
 
+參數表單中的密碼或 token 請在參數加上 `sensitive: true`：表單會遮罩輸入，指令預覽、log 與背景執行的輸出中都顯示成 `***`。背景腳本的輸出預設會寫進 log，不想記錄時可設定 `settings.logScriptOutput: false`。
+
 ## 檔案位置
 
 | 用途 | 位置 |

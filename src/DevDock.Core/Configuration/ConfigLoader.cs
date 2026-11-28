@@ -224,6 +224,20 @@ public static partial class ConfigLoader
             {
                 return $"參數 {param.Name} 是 select 但沒有 options";
             }
+
+            // SEC-05：機密只在執行當下由使用者輸入，不寫在設定檔
+            if (param.Sensitive)
+            {
+                if (!param.Type.Equals(ParamTypes.Text, StringComparison.OrdinalIgnoreCase))
+                {
+                    return $"參數 {param.Name} 設了 sensitive，但 sensitive 只能用在 text 參數";
+                }
+
+                if (!string.IsNullOrEmpty(param.Default))
+                {
+                    return $"參數 {param.Name} 設了 sensitive，不能再設定 default（機密不要寫在設定檔）";
+                }
+            }
         }
 
         return null;

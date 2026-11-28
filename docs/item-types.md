@@ -109,9 +109,9 @@ Get-StartApps | Where-Object Name -match 'Terminal'
 | `path` | 方案檔路徑 |
 
 ```yaml
-- name: 審判系統
+- name: 訂單系統
   type: vs
-  path: 'D:\projects\Judicial\Judicial.sln'
+  path: 'D:\projects\MySolution\MySolution.sln'
 ```
 
 > 只想開 Visual Studio 本身（不開方案）的話，請用「程式」類型指向 `devenv.exe`。
@@ -137,6 +137,8 @@ Get-StartApps | Where-Object Name -match 'Terminal'
 | `switch` | 勾選框 | 勾選時傳 `-名稱` |
 | `select` | 下拉選單，選項寫在 `options` | `-名稱 '值'` |
 
+`text` 參數加上 `sensitive: true` 表示這是密碼或 token：表單改成遮罩輸入，指令預覽、log 和背景執行的輸出中都會顯示成 `***`。`sensitive` 參數不能設定 `default`，機密不要寫在設定檔裡。
+
 ```yaml
 - name: 部署
   type: script
@@ -145,6 +147,7 @@ Get-StartApps | Where-Object Name -match 'Terminal'
     - { name: Tag, label: 版本 Tag, type: text, required: true }
     - { name: Env, type: select, options: [dev, uat, prod], default: dev }
     - { name: DryRun, label: 只試跑, type: switch, default: "true" }
+    - { name: Token, label: 部署 Token, type: text, sensitive: true }
 ```
 
 > 新增表單只能建立基本的腳本項目；需要參數表單時，請加入後再到設定檔補上 `params`。

@@ -61,7 +61,12 @@ public static class Launcher
                 return;
             }
 
-            Log.Information("  | {Line}", line);
+            line = plan.MaskSensitive(line);
+            if (plan.LogOutput)
+            {
+                Log.Information("  | {Line}", line);
+            }
+
             lock (tail)
             {
                 tail.Enqueue(line);

@@ -28,8 +28,28 @@ public sealed record LaunchPlan
     /// <summary>啟動前要先寫到磁碟的腳本（pwsh -File 執行的檔案）；null 表示不需要。</summary>
     public ScriptFile? Script { get; init; }
 
-    /// <summary>給使用者看的指令內容（例如參數表單上的預覽）。</summary>
+    /// <summary>給使用者看的指令內容（例如參數表單上的預覽）；sensitive 參數已遮罩成 ***。</summary>
     public required string DisplayCommand { get; init; }
+
+    /// <summary>這次啟動中 sensitive 參數的值；背景輸出寫進 log 或顯示前會先遮罩（SEC-05）。</summary>
+    public IReadOnlyList<string> SensitiveValues { get; init; } = Array.Empty<string>();
+
+    /// <summary>背景執行時是否把輸出逐行寫進 log（settings.logScriptOutput）。</summary>
+    public bool LogOutput { get; init; } = true;
+
+    public const string Mask = "***";
+
+    /// <summary>把文字中出現的 sensitive 值換成 ***。</summary>
+    public string MaskSensitive(string text)
+    {
+        // 長的先換，避免一個值是另一個值的一部分時只換掉一半
+        foreach (var value in SensitiveValues.OrderByDescending(v => v.Length))
+        {
+            text = text.Replace(value, Mask, StringComparison.Ordinal);
+        }
+
+        return text;
+    }
 
     public string BuildArgumentString()
     {

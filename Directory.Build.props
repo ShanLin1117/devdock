@@ -7,4 +7,8 @@
     <Authors>Shan Lin</Authors>
     <Product>DevDock</Product>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <!-- 組件內記錄的 pdb 與原始碼路徑改成 /_/，發佈的 exe 不帶本機目錄結構（SEC-09） -->
+    <PathMap>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)'))=/_/</PathMap>
+  </PropertyGroup>
 </Project>

@@ -117,6 +117,15 @@ internal sealed class ParamDialog : Window
                 return combo;
             }
 
+            case ParamTypes.Text when param.Sensitive:
+            {
+                // 機密值用遮罩輸入，預覽中顯示 ***（SEC-05）
+                var password = new PasswordBox { Padding = new Thickness(6, 3, 6, 3) };
+                password.PasswordChanged += (_, _) => UpdatePreview();
+                _readers[param.Name] = () => password.Password.Trim();
+                return password;
+            }
+
             default:
             {
                 var text = new TextBox { Text = param.Default ?? "", Padding = new Thickness(6, 3, 6, 3) };

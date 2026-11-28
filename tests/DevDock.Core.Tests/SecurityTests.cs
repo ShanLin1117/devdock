@@ -365,6 +365,111 @@ public class SecurityTests
         Assert.True(File.Exists(other));
     }
 
+    // ── SEC-05 機密參數與 log ───────────────────────────────
+
+    private static ItemConfig ScriptWithToken(string path, bool terminal = true) => new()
+    {
+        Name = "deploy",
+        Type = ItemTypes.Script,
+        Path = path,
+        Terminal = terminal,
+        Params = new()
+        {
+            new ParamConfig { Name = "Tag", Type = "text" },
+            new ParamConfig { Name = "Token", Type = "text", Sensitive = true },
+        },
+    };
+
+    [Fact]
+    public void Sensitive_value_is_masked_in_display_but_passed_to_script()
+    {
+        using var temp = new TempDirectory();
+        var item = ScriptWithToken(temp.CreateFile("deploy.ps1"));
+        var values = new Dictionary<string, string> { ["Tag"] = "v1", ["Token"] = "s3cr3t-xyz" };
+
+        var plan = LaunchPlanner.Build(item, values, Context());
+
+        Assert.DoesNotContain("s3cr3t-xyz", plan.DisplayCommand);
+        Assert.Contains("-Token ***", plan.DisplayCommand);
+        Assert.Contains("-Tag 'v1'", plan.DisplayCommand);
+        Assert.Contains("-Token 's3cr3t-xyz'", plan.Script!.Content);
+        Assert.Equal(new[] { "s3cr3t-xyz" }, plan.SensitiveValues);
+        Assert.DoesNotContain(plan.Arguments, a => a.Contains("s3cr3t-xyz"));
+    }
+
+    [Fact]
+    public void Sensitive_value_is_masked_for_batch_files()
+    {
+        var parameters = new List<ParamConfig> { new() { Name = "Pwd", Type = "text", Sensitive = true } };
+        var values = new Dictionary<string, string> { ["Pwd"] = "p@ss" };
+
+        var display = LaunchPlanner.BuildScriptCommand(@"C:\a.bat", "cmd", parameters, values, null, maskSensitive: true);
+
+        Assert.Equal(@"& 'C:\a.bat' ***", display);
+    }
+
+    [Fact]
+    public void Script_output_masks_sensitive_values()
+    {
+        var plan = new LaunchPlan { FileName = "pwsh", DisplayCommand = "x", SensitiveValues = new[] { "abc", "abcdef" } };
+
+        Assert.Equal("token=*** / ***", plan.MaskSensitive("token=abcdef / abc"));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Hidden_script_output_logging_follows_setting(bool logOutput)
+    {
+        using var temp = new TempDirectory();
+        var item = ScriptWithToken(temp.CreateFile("deploy.ps1"), terminal: false);
+
+        var plan = LaunchPlanner.Build(item, new Dictionary<string, string>(), Context(new AppSettings { LogScriptOutput = logOutput }));
+
+        Assert.Equal(logOutput, plan.LogOutput);
+    }
+
+    [Theory]
+    [InlineData("{ name: Token, type: text, sensitive: true, default: abc }")]
+    [InlineData("{ name: Token, type: switch, sensitive: true }")]
+    public void Sensitive_param_rejects_default_and_non_text(string param)
+    {
+        var yaml = $$"""
+            categories:
+              - name: 腳本
+                items:
+                  - name: 測試
+                    type: script
+                    path: C:\a.ps1
+                    params:
+                      - {{param}}
+            """;
+
+        var result = ConfigLoader.Parse(yaml);
+
+        Assert.Empty(result.Config!.Categories[0].Items);
+        Assert.Contains(result.Warnings, w => w.Contains("sensitive"));
+    }
+
+    [Fact]
+    public void Sensitive_text_param_without_default_is_accepted()
+    {
+        const string yaml = """
+            categories:
+              - name: 腳本
+                items:
+                  - name: 測試
+                    type: script
+                    path: C:\a.ps1
+                    params:
+                      - { name: Token, type: text, sensitive: true }
+            """;
+
+        var result = ConfigLoader.Parse(yaml);
+
+        Assert.True(result.Config!.Categories[0].Items.Single().Params.Single().Sensitive);
+    }
+
     // ── SEC-06 符號連結 ─────────────────────────────────────
 
     [Fact]

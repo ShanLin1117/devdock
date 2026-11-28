@@ -49,6 +49,12 @@ public sealed class AppSettings
     /// </summary>
     public string? ExecutionPolicy { get; set; }
 
+    /// <summary>
+    /// 背景執行的腳本（terminal: false）是否把輸出逐行寫進 log；預設寫入方便除錯。
+    /// 不論設定為何，sensitive 參數的值都會先遮罩成 ***。
+    /// </summary>
+    public bool LogScriptOutput { get; set; } = true;
+
     /// <summary>executionPolicy 可用的值。</summary>
     public static readonly IReadOnlySet<string> ExecutionPolicies =
         new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "RemoteSigned", "AllSigned", "Bypass", "Unrestricted" };
@@ -197,4 +203,10 @@ public sealed class ParamConfig
     public bool Required { get; set; }
     public string? Default { get; set; }
     public List<string> Options { get; set; } = new();
+
+    /// <summary>
+    /// 機密值（密碼、token）：表單以遮罩輸入，預覽、log 與背景輸出中一律顯示成 ***。
+    /// 只能用在 text 參數，也不能設定 default（機密不寫進設定檔）。
+    /// </summary>
+    public bool Sensitive { get; set; }
 }
