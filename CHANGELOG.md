@@ -6,6 +6,16 @@ DevDock 每個版本的變更。格式參考 [Keep a Changelog](https://keepacha
 - **次版號**（x.1.x）：新增功能，舊設定檔可以直接沿用。
 - **修訂號**（x.x.1）：修正問題。
 
+## [Unreleased]
+
+### 安全性
+
+- Edge 的 profile 名稱（`settings.edgeProfile`、網址項目的 `profile`）只接受 profile 資料夾名稱的格式，載入設定與啟動前都會檢查；Edge 參數在網址前加上 `--`，網址不會被當成選項
+
+### 新增
+
+- 以 MIT 授權釋出，新增 `LICENSE`、`SECURITY.md`（弱點回報）與 `CONTRIBUTING.md`（參與貢獻）
+
 ## [0.3.4] - 2026-11-28
 
 ### 新增

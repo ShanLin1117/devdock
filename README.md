@@ -223,3 +223,13 @@ devdock/
 - [更新紀錄](CHANGELOG.md)
 - [後期目標（Roadmap）](docs/roadmap.md)
 - [資安開發準則](docs/security-guidelines.md)
+- [參與貢獻](CONTRIBUTING.md)
+- [資安政策與弱點回報](SECURITY.md)
+
+## 參與貢獻
+
+歡迎回報問題、提出建議與發 Pull Request。請先閱讀[參與貢獻](CONTRIBUTING.md)；DevDock 會依設定啟動程式，資安相關規則比一般專案嚴格。發現資安弱點請依[資安政策](SECURITY.md)私下回報，不要開公開 issue。
+
+## 授權
+
+以 [MIT 授權](LICENSE)釋出。
