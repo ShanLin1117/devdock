@@ -86,6 +86,12 @@ public static partial class ConfigLoader
             warnings.Add($"settings.executionPolicy 不支援「{config.Settings.ExecutionPolicy}」，改用系統預設。");
             config.Settings.ExecutionPolicy = null;
         }
+        if (!UrlPolicy.IsValidBrowserProfile(config.Settings.EdgeProfile))
+        {
+            // 值會成為 Edge 的命令列參數，只接受 profile 資料夾名稱的格式（SEC-08）
+            warnings.Add($"settings.edgeProfile「{config.Settings.EdgeProfile}」格式不正確，已忽略。");
+            config.Settings.EdgeProfile = null;
+        }
         config.Tools ??= new ToolPathsConfig();
         config.Jdks ??= new Dictionary<string, string>();
         config.CommonPorts ??= new List<int>();
@@ -189,6 +195,11 @@ public static partial class ConfigLoader
             && UrlPolicy.Check(item.Url, settings.AllowedUrlSchemes) is { } urlProblem)
         {
             return urlProblem;
+        }
+
+        if (item.Type.Equals(ItemTypes.Url, StringComparison.OrdinalIgnoreCase) && !UrlPolicy.IsValidBrowserProfile(item.Profile))
+        {
+            return $"profile「{item.Profile}」格式不正確（只能使用英數字、空白與 . _ -，且不能以 - 開頭）";
         }
 
         if (item.Type.Equals(ItemTypes.Ssh, StringComparison.OrdinalIgnoreCase) && SshPolicy.Check(item) is { } sshProblem)

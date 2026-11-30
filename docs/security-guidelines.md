@@ -138,12 +138,12 @@ commit 前逐項確認，不適用的跳過：
 | SEC-05 | 中 | log 留存參數與腳本輸出 | ✅ 已修（0.3.3）：`sensitive` 參數在預覽、log、背景輸出中遮罩；`settings.logScriptOutput` 可關閉輸出記錄 |
 | SEC-06 | 低 | 下載整理未排除符號連結 | ✅ 已修 |
 | SEC-07 | 低 | 未使用的 `AllowUnsafeBlocks` | ✅ 已移除 |
-| SEC-08 | 低 | Edge 參數未以 `--` 分隔、profile 未驗證 | ⏳ 延後；SEC-01 後網址必定以協定開頭，不會被當成旗標 |
-| SEC-09 | 低 | `publish/` 殘留 pdb、文件含本機路徑 | ✅ pdb 已清；0.3.3 起以 `PathMap` 移除 exe 內的 pdb 路徑、內嵌文件改用通用名稱；其餘文件脫敏延後到轉公開前 |
+| SEC-08 | 低 | Edge 參數未以 `--` 分隔、profile 未驗證 | ✅ 已修：`UrlPolicy.IsValidBrowserProfile` 只接受 profile 資料夾名稱的格式（載入設定與啟動前兩層都檢查），Edge 參數在網址前加 `--` |
+| SEC-09 | 低 | `publish/` 殘留 pdb、文件含本機路徑 | ✅ pdb 已清；0.3.3 起以 `PathMap` 移除 exe 內的 pdb 路徑、內嵌文件改用通用名稱；文件脫敏已在轉公開前完成：掃描全部 git 歷史，沒有本機路徑、帳號、內部位址或機密 |
 
 ## 5. 待處理項目與時機
 
 | 時機 | 項目 | 做法 |
 |---|---|---|
 | v3 團隊設定包之前 | 信任確認機制 | 匯入或更新設定包時，列出新增或變更的 `command`、`args`、`path`、`tools`，使用者確認後才生效 |
-| repo 轉公開前 | SEC-08、文件脫敏 | Edge 參數加 `--`、驗證 profile 名稱；清掉文件中的本機路徑與內部系統名稱 |
+| repo 轉公開後（持續） | 審查外部 PR | `Security/` 與 `Launching/` 的變更逐行審查；只發佈自己打包的 exe 並附 SHA256（`tools/pack.ps1` 會產生） |

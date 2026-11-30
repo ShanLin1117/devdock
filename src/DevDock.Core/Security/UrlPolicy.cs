@@ -22,6 +22,17 @@ public static class UrlPolicy
     };
 
     /// <summary>
+    /// Edge 的 profile 資料夾名稱（例如 Default、Profile 1）：只接受英數字、空白、. _ -，且不能以 - 開頭，
+    /// 避免值被瀏覽器當成命令列選項（SEC-08）。
+    /// </summary>
+    private static readonly System.Text.RegularExpressions.Regex BrowserProfilePattern =
+        new(@"^[A-Za-z0-9][A-Za-z0-9 ._-]{0,63}$", System.Text.RegularExpressions.RegexOptions.Compiled);
+
+    /// <summary>未指定（null 或空白）視為合法；有值時必須符合 profile 資料夾名稱格式。</summary>
+    public static bool IsValidBrowserProfile(string? profile) =>
+        string.IsNullOrWhiteSpace(profile) || BrowserProfilePattern.IsMatch(profile);
+
+    /// <summary>
     /// 檢查網址是否可開啟；可以則回傳 null，否則回傳原因。
     /// </summary>
     /// <param name="allowedSchemes">使用者在 settings.allowedUrlSchemes 額外允許的協定（例如 obsidian）。</param>

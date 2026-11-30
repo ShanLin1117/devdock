@@ -330,7 +330,7 @@ public class LaunchPlannerTests
         var plan = LaunchPlanner.Build(item, NoValues, Context(settings: settings));
 
         Assert.Equal(@"C:\msedge.exe", plan.FileName);
-        Assert.Equal("\"--profile-directory=Profile 1\" http://gitlab.local", plan.BuildArgumentString());
+        Assert.Equal("\"--profile-directory=Profile 1\" -- http://gitlab.local", plan.BuildArgumentString());
     }
 
     [Fact]

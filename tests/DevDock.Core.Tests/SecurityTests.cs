@@ -101,6 +101,90 @@ public class SecurityTests
         Assert.Empty(result.Config!.Categories[0].Items);
     }
 
+    // ── SEC-08：Edge profile 驗證與參數分隔 ─────────────────
+
+    [Theory]
+    [InlineData("Default")]
+    [InlineData("Profile 1")]
+    [InlineData("Profile_2")]
+    [InlineData(null)]
+    [InlineData("")]
+    public void Valid_browser_profiles_pass(string? profile)
+    {
+        Assert.True(UrlPolicy.IsValidBrowserProfile(profile));
+    }
+
+    [Theory]
+    [InlineData("--no-sandbox")]
+    [InlineData("-x")]
+    [InlineData("x\"y")]
+    [InlineData("a/b")]
+    [InlineData(@"..\x")]
+    [InlineData("a;b")]
+    [InlineData("a\"--no-sandbox")]
+    public void Dangerous_browser_profiles_are_rejected(string profile)
+    {
+        Assert.False(UrlPolicy.IsValidBrowserProfile(profile));
+    }
+
+    [Fact]
+    public void Browser_profile_has_length_limit()
+    {
+        Assert.True(UrlPolicy.IsValidBrowserProfile(new string('a', 64)));
+        Assert.False(UrlPolicy.IsValidBrowserProfile(new string('a', 65)));
+    }
+
+    [Fact]
+    public void Config_skips_url_item_with_dangerous_profile()
+    {
+        const string yaml = """
+            categories:
+              - name: 連結
+                items:
+                  - { name: 好的, type: url, url: 'https://github.com', profile: 'Profile 1' }
+                  - { name: 壞的, type: url, url: 'https://github.com', profile: '--no-sandbox' }
+            """;
+
+        var result = ConfigLoader.Parse(yaml);
+
+        Assert.True(result.Success, result.Error);
+        Assert.Equal("好的", result.Config!.Categories[0].Items.Single().Name);
+        Assert.Contains(result.Warnings, w => w.Contains("壞的"));
+    }
+
+    [Fact]
+    public void Config_ignores_dangerous_edge_profile_setting()
+    {
+        var result = ConfigLoader.Parse("settings:\n  edgeProfile: '--no-sandbox'\n");
+
+        Assert.True(result.Success, result.Error);
+        Assert.Null(result.Config!.Settings.EdgeProfile);
+        Assert.Contains(result.Warnings, w => w.Contains("edgeProfile"));
+    }
+
+    [Fact]
+    public void Launch_rechecks_edge_profile_even_without_config_loader()
+    {
+        var item = new ItemConfig { Name = "x", Type = ItemTypes.Url, Url = "https://github.com", Profile = "--no-sandbox" };
+
+        Assert.Throws<LaunchException>(() =>
+            LaunchPlanner.Build(item, new Dictionary<string, string>(), Context(new AppSettings { Browser = "edge" })));
+
+        var fromSettings = new ItemConfig { Name = "x", Type = ItemTypes.Url, Url = "https://github.com" };
+        Assert.Throws<LaunchException>(() =>
+            LaunchPlanner.Build(fromSettings, new Dictionary<string, string>(), Context(new AppSettings { Browser = "edge", EdgeProfile = "-x" })));
+    }
+
+    [Fact]
+    public void Edge_url_is_separated_from_options()
+    {
+        var item = new ItemConfig { Name = "x", Type = ItemTypes.Url, Url = "https://github.com" };
+
+        var plan = LaunchPlanner.Build(item, new Dictionary<string, string>(), Context(new AppSettings { Browser = "edge" }));
+
+        Assert.Equal("-- https://github.com", plan.BuildArgumentString());
+    }
+
     [Fact]
     public void Launch_rechecks_url_even_without_config_loader()
     {

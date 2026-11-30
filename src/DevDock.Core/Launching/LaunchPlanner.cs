@@ -153,11 +153,20 @@ public static class LaunchPlanner
         {
             var args = new List<string>();
             var profile = item.Profile ?? context.Settings.EdgeProfile;
+
+            // 載入設定時已檢查過；啟動前再檢查一次（SEC-08）
+            if (!UrlPolicy.IsValidBrowserProfile(profile))
+            {
+                throw new LaunchException($"Edge profile「{profile}」格式不正確（只能使用英數字、空白與 . _ -，且不能以 - 開頭）");
+            }
+
             if (!string.IsNullOrWhiteSpace(profile))
             {
                 args.Add($"--profile-directory={profile}");
             }
 
+            // 「--」之後的內容一律視為網址，不會被當成選項（SEC-08）
+            args.Add("--");
             args.Add(url);
             return new LaunchPlan
             {
